@@ -1,6 +1,12 @@
 # LLM Support Agent
 
-> **Production-ready AI-powered customer support system** with local LLM inference (Ollama), semantic search (pgvector), real-time communication (WebSocket), and multi-tenant architecture.
+Оператор открывает обращение, читает переписку и при необходимости запрашивает ответ локальной модели. Карточка загружает историю по HTTP. Отдельный клиент WebSocket не участвует в этой загрузке.
+
+![Иллюстрация обращения и ответа модели](docs/overview.svg)
+
+[Карточка обращения](frontend/src/pages/TicketDetail.tsx) · [Маршруты](frontend/src/App.tsx) · [Клиент WebSocket](frontend/src/hooks/useWebSocket.ts)
+
+Проверка интерфейса из каталога `frontend` — `npm ci`, `npx tsc --noEmit`, `npm run build`. Для проверки изоляции откройте обращение, наберите черновик и перейдите к другому обращению. Старый текст не должен попасть в новую карточку. Для полноценной проверки генерации необходимы запущенные API и Ollama.
 
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.109+-green.svg)](https://fastapi.tiangolo.com)
 [![React](https://img.shields.io/badge/React-18.2+-blue.svg)](https://reactjs.org)
@@ -9,28 +15,8 @@
 [![Ollama](https://img.shields.io/badge/Ollama-qwen2.5-orange.svg)](https://ollama.ai)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.0+-blue.svg)](https://www.typescriptlang.org)
 [![Docker](https://img.shields.io/badge/Docker-Compose-blue.svg)](https://docs.docker.com/compose/)
-[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 ---
-
-## Содержание
-
-- [Возможности](#-возможности)
-- [Технологический стек](#-технологический-стек)
-- [Быстрый старт](#-быстрый-старт)
-- [Структура проекта](#-структура-проекта)
-- [Архитектура системы](#-архитектура-системы)
-- [База данных](#-база-данных)
-- [API Reference](#-api-reference)
-- [Конфигурация](#️-конфигурация)
-- [Разработка](#-разработка)
-- [Тестирование](#-тестирование)
-- [Мониторинг](#-мониторинг)
-- [Безопасность](#-безопасность)
-- [Производительность](#-производительность)
-- [Деплой в Production](#-деплой-в-production)
-- [Troubleshooting](#-troubleshooting)
-- [Roadmap](#-roadmap)
 
 ## Документация
 
@@ -43,20 +29,20 @@
 
 ---
 
-##  Возможности
+## Возможности
 
-###  Основные функции
+### Основные функции
 
 | Функция | Описание |
 |---------|----------|
 | ** Ticket Management** | Полный жизненный цикл тикетов: создание, назначение, приоритизация, отслеживание статусов, история изменений |
 | ** AI Agent** | Автоматические ответы на базе локального LLM (Ollama). Поддержка qwen2.5, phi3, llama3 и других моделей |
 | ** Knowledge Base** | База знаний с семантическим поиском через pgvector. RAG-архитектура для контекстных ответов |
-| ** Real-time Chat** | WebSocket-коммуникация для мгновенных обновлений тикетов и чата |
+| ** Карточка обращения** | Переписка в карточке обращения загружается по HTTP |
 | ** Multi-tenancy** | Полная изоляция данных для множества организаций в одной инсталляции |
 | ** Authentication** | JWT-аутентификация с refresh-токенами, RBAC (роли и разрешения) |
 
-###  Production-Ready функции
+### Эксплуатация
 
 | Функция | Описание |
 |---------|----------|
@@ -70,7 +56,7 @@
 | ** Storybook** | Документация компонентов с интерактивными примерами |
 | ** Demo Mode** | Автоматическое заполнение демо-данными для презентаций |
 
-###  Интеграции
+### Интеграции
 
 | Сервис | Возможности |
 |--------|-------------|
@@ -79,7 +65,7 @@
 
 ---
 
-##  Технологический стек
+## Технологический стек
 
 ### Backend
 
@@ -133,7 +119,7 @@
 
 ---
 
-##  Быстрый старт
+## Быстрый старт
 
 ### Системные требования
 
@@ -149,7 +135,7 @@
 
 ```bash
 # 1. Клонировать репозиторий
-git clone <repository-url>
+git clone https://github.com/Morty00933/llm-support-agent.git
 cd llm-support-agent
 
 # 2. Скопировать шаблон конфигурации
@@ -194,8 +180,8 @@ make ollama-pull
 
 # Включить демо-режим (опционально)
 # Отредактировать .env:
-#   DEMO_MODE_ENABLED=true
-#   DEMO_SEED_ON_STARTUP=true
+# DEMO_MODE_ENABLED=true
+# DEMO_SEED_ON_STARTUP=true
 
 # Перезапустить для применения
 make restart
@@ -228,7 +214,7 @@ npm run dev
 
 ---
 
-##  Структура проекта
+## Структура проекта
 
 ```
 llm-support-agent/
@@ -446,12 +432,11 @@ llm-support-agent/
 │
 ├──  INFRASTRUCTURE.md            # Infrastructure documentation
 ├──  README.md                    # This file
-└──  LICENSE                      # MIT License
 ```
 
 ---
 
-##  Архитектура системы
+## Архитектура системы
 
 >  **Подробная документация:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
@@ -591,7 +576,7 @@ Search Query
 
 ---
 
-## 🗄 База данных
+## База данных
 
 >  **Подробная документация:** [docs/DATABASE.md](docs/DATABASE.md)
 
@@ -782,7 +767,7 @@ docker-compose exec backend alembic current
 
 ---
 
-##  API Reference
+## API Reference
 
 >  **Полная документация:** [docs/API.md](docs/API.md)
 
@@ -983,7 +968,7 @@ ws.onclose = () => console.log("Disconnected");
 
 ---
 
-##  Конфигурация
+## Конфигурация
 
 ### Переменные окружения
 
@@ -1078,7 +1063,7 @@ CORS_ORIGINS=http://localhost:3000,http://127.0.0.1:3000,https://app.example.com
 
 ---
 
-##  Разработка
+## Разработка
 
 ### Makefile команды
 
@@ -1196,7 +1181,7 @@ pre-commit run --all-files
 
 ---
 
-##  Тестирование
+## Тестирование
 
 ### Структура тестов
 
@@ -1291,7 +1276,7 @@ async def test_create_ticket(client: AsyncClient, auth_headers: dict):
 
 ---
 
-##  Мониторинг
+## Мониторинг
 
 ### Запуск
 
@@ -1353,7 +1338,7 @@ Backend экспортирует метрики на `/metrics`:
 
 ---
 
-## 🔒 Безопасность
+## Безопасность
 
 ### Реализованные меры
 
@@ -1415,19 +1400,7 @@ WINDOW_SECONDS = 60     # за период
 
 ---
 
-## ⚡ Производительность
-
-### Бенчмарки
-
-| Операция | Время | Условия |
-|----------|-------|---------|
-| AI ответ (короткий) | 1-2 сек | qwen2.5:3b, 100 токенов |
-| AI ответ (длинный) | 3-8 сек | qwen2.5:3b, 500 токенов |
-| Эмбеддинг текста | 20-50 мс | nomic-embed-text, 500 токенов |
-| Поиск в KB | 40-60 мс | 1000 чанков, pgvector |
-| Создание тикета | 50-100 мс | без AI |
-| WebSocket latency | <10 мс | локальная сеть |
-| JWT валидация | <1 мс | - |
+## Производительность
 
 ### Оптимизации
 
@@ -1470,7 +1443,7 @@ services:
 
 ---
 
-## 🚢 Деплой в Production
+## Деплой в Production
 
 ### Docker Compose (простой)
 
@@ -1524,7 +1497,7 @@ make prod
 
 ---
 
-## 🐛 Troubleshooting
+## Troubleshooting
 
 ### Ollama не отвечает
 
@@ -1612,9 +1585,9 @@ docker-compose exec redis redis-cli
 
 ---
 
-## 🗺 Roadmap
+## Roadmap
 
-### 🔴 Высокий приоритет
+### Высокий приоритет
 
 - [ ] Email уведомления (обновления тикетов, упоминания)
 - [ ] Расширенная аналитика (время ответа, % решения, точность AI)
@@ -1622,7 +1595,7 @@ docker-compose exec redis redis-cli
 - [ ] Правила автоматической маршрутизации тикетов
 - [ ] Кастомные поля для тикетов
 
-### 🟡 Средний приоритет
+### Средний приоритет
 
 - [ ] Telegram / Slack бот интеграция
 - [ ] Расширенный RAG: чанкинг PDF/DOCX с сохранением структуры
@@ -1633,7 +1606,7 @@ docker-compose exec redis redis-cli
 - [ ] Объединение / разделение тикетов
 - [ ] Email-to-ticket конвертация
 
-### 🟢 Низкий приоритет
+### Низкий приоритет
 
 - [ ] Dark mode toggle
 - [ ] Мобильное приложение (React Native)
@@ -1644,7 +1617,7 @@ docker-compose exec redis redis-cli
 - [ ] Экспорт тикетов (CSV, PDF)
 - [ ] Webhooks для внешних интеграций
 
-###  Технический долг
+### Технический долг
 
 - [ ] Увеличить покрытие тестами до 80%+
 - [ ] E2E тесты с Playwright
@@ -1656,7 +1629,7 @@ docker-compose exec redis redis-cli
 
 ---
 
-## 🤝 Contributing
+## Contributing
 
 1. Fork репозитория
 2. Создать feature branch (`git checkout -b feature/amazing-feature`)
@@ -1674,13 +1647,13 @@ docker-compose exec redis redis-cli
 
 ---
 
-##  License
+## License
 
-MIT License - см. файл [LICENSE](LICENSE)
+В описании проекта указана лицензия MIT. Отдельный файл с условиями в репозитории отсутствует.
 
 ---
 
-## 🙏 Acknowledgments
+## Acknowledgments
 
 - [Ollama](https://ollama.ai) - Локальный LLM runtime
 - [FastAPI](https://fastapi.tiangolo.com) - Современный Python веб-фреймворк
@@ -1693,10 +1666,10 @@ MIT License - см. файл [LICENSE](LICENSE)
 
 <div align="center">
 
-**Built with ❤️ and 🤖**
+**Built with  and **
 
-**Production-Ready | Multi-Tenant | Self-Hosted | Privacy-First**
 
-[Report Bug](../../issues) · [Request Feature](../../issues) · [Documentation](INFRASTRUCTURE.md)
+
+[Report Bug](https://github.com/Morty00933/llm-support-agent/issues) · [Request Feature](https://github.com/Morty00933/llm-support-agent/issues) · [Documentation](INFRASTRUCTURE.md)
 
 </div>
