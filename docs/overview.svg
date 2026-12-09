@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 480" width="860" height="480" font-family="Arial, sans-serif">
+<title>Пример переписки в службе поддержки</title>
+<rect x="0" y="0" width="860" height="480" rx="0" fill="#dfecea"/>
+<rect x="44" y="40" width="772" height="400" rx="18" fill="#fff"/>
+<text x="78" y="96" font-size="29" fill="#122644" font-weight="700">Обращение № 104</text>
+<rect x="600" y="65" width="175" height="46" rx="23" fill="#def1ea"/>
+<text x="623" y="96" font-size="22" fill="#10766e" font-weight="600">В работе</text>
+<path d="M78 130L778 130" stroke="#d9e3ee" stroke-width="2" />
+<circle cx="95" cy="180" r="13" fill="#285ccd"/>
+<text x="126" y="188" font-size="22" fill="#285ccd" font-weight="700">Клиент</text>
+<text x="126" y="228" font-size="27" fill="#203650" font-weight="500">Как получить копию счёта?</text>
+<rect x="78" y="264" width="700" height="140" rx="12" fill="#edf2fb"/>
+<text x="102" y="305" font-size="21" fill="#285ccd" font-weight="700">Пример ответа модели</text>
+<text x="102" y="346" font-size="25" fill="#203650" font-weight="500">Откройте раздел «Платежи», выберите</text>
+<text x="102" y="379" font-size="25" fill="#203650" font-weight="500">нужный месяц и нажмите «Скачать счёт».</text>
+</svg>

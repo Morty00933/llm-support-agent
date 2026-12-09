@@ -3,7 +3,7 @@ import { apiClient } from '../api/client';
 
 interface UseWebSocketOptions {
   url: string;
-  onMessage?: (data: any) => void;
+  onMessage?: (data: unknown) => void;
   onError?: (error: Event) => void;
   onClose?: (event: CloseEvent) => void;
   reconnectAttempts?: number;
@@ -19,12 +19,19 @@ export function useWebSocket({
   reconnectInterval = 3000,
 }: UseWebSocketOptions) {
   const [isConnected, setIsConnected] = useState(false);
-  const [lastMessage, setLastMessage] = useState<any>(null);
+  const [lastMessage, setLastMessage] = useState<unknown>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const reconnectCountRef = useRef(0);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
+  const callbacks = useRef({ onMessage, onError, onClose });
+  useEffect(() => {
+    callbacks.current = { onMessage, onError, onClose };
+  }, [onMessage, onError, onClose]);
+
   const connect = useCallback(() => {
+    if (wsRef.current) return;
+    if (reconnectTimeoutRef.current) clearTimeout(reconnectTimeoutRef.current);
     const token = apiClient.getAccessToken();
     if (!token) {
       console.error('No access token available for WebSocket');
@@ -41,20 +48,25 @@ export function useWebSocket({
     };
 
     ws.onmessage = (event) => {
-      const data = JSON.parse(event.data);
+      let data: unknown;
+      try {
+        data = JSON.parse(event.data);
+      } catch {
+        callbacks.current.onError?.(new Event('invalid-message'));
+        return;
+      }
       setLastMessage(data);
-      onMessage?.(data);
+      callbacks.current.onMessage?.(data);
     };
 
     ws.onerror = (error) => {
       console.error('WebSocket error:', error);
-      onError?.(error);
+      callbacks.current.onError?.(error);
     };
 
     ws.onclose = (event) => {
       setIsConnected(false);
       wsRef.current = null;
-      onClose?.(event);
 
       // Attempt reconnection
       if (reconnectCountRef.current < reconnectAttempts) {
@@ -66,21 +78,27 @@ export function useWebSocket({
           connect();
         }, reconnectInterval);
       }
+      callbacks.current.onClose?.(event);
     };
 
     wsRef.current = ws;
-  }, [url, onMessage, onError, onClose, reconnectAttempts, reconnectInterval]);
+  }, [url, reconnectAttempts, reconnectInterval]);
 
   const disconnect = useCallback(() => {
     if (reconnectTimeoutRef.current) {
       clearTimeout(reconnectTimeoutRef.current);
     }
-    wsRef.current?.close();
+    reconnectCountRef.current = 0;
+    const ws = wsRef.current;
+    if (ws) {
+      ws.onopen = ws.onclose = ws.onmessage = ws.onerror = null;
+      ws.close();
+    }
     wsRef.current = null;
     setIsConnected(false);
   }, []);
 
-  const sendMessage = useCallback((data: any) => {
+  const sendMessage = useCallback((data: unknown) => {
     if (wsRef.current?.readyState === WebSocket.OPEN) {
       wsRef.current.send(JSON.stringify(data));
     } else {
