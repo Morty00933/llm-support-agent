@@ -2,16 +2,16 @@
 from __future__ import annotations
 
 import logging
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.api.routers.auth import User, get_current_active_user
 from src.core.db import get_db
-from src.api.routers.auth import get_current_active_user, User
 from src.services.agent import AgentService
-from src.services.ollama import get_ollama_client, OllamaError
+from src.services.ollama import OllamaError, get_ollama_client
 
 logger = logging.getLogger(__name__)
 
@@ -23,6 +23,9 @@ class TicketRespondRequest(BaseModel):
     """Request to generate response for a ticket."""
     save_response: bool = Field(default=True, description="Save response as message")
     max_context: int = Field(default=5, ge=1, le=20, description="Max KB chunks")
+
+
+DEFAULT_TICKET_REQUEST = TicketRespondRequest()
 
 
 class FreeformRequest(BaseModel):
@@ -50,7 +53,7 @@ class HealthStatus(BaseModel):
 
 @router.get("/health", response_model=HealthStatus)
 async def agent_health(
-    current_user: User = Depends(get_current_active_user),
+    current_user: Annotated[User, Depends(get_current_active_user)],
 ) -> dict:
     """Check agent (Ollama) health status."""
     ollama = get_ollama_client()
@@ -63,7 +66,7 @@ async def agent_health(
             model_list = await ollama.list_models()
             models = [m.get("name", "") for m in model_list]
         except Exception as e:
-            logger.warning(f"Failed to fetch Ollama model list: {e}")
+            logger.warning(f"Failed to fetch Ollama model list: {e}", exc_info=True)
     
     return {
         "ollama_available": is_available,
@@ -76,9 +79,10 @@ async def agent_health(
 @router.post("/respond/{ticket_id}", response_model=AgentResponseSchema)
 async def respond_to_ticket(
     ticket_id: int,
-    request: TicketRespondRequest = TicketRespondRequest(),
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_active_user),
+    *,
+    request: TicketRespondRequest = DEFAULT_TICKET_REQUEST,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
 ) -> dict:
     """Generate AI response for a specific ticket.
     
@@ -124,8 +128,8 @@ async def respond_to_ticket(
 @router.post("/ask", response_model=AgentResponseSchema)
 async def ask_freeform(
     request: FreeformRequest,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_active_user),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
 ) -> dict:
     """Ask a freeform question (playground mode).
     
@@ -158,8 +162,8 @@ async def ask_freeform(
 async def trigger_auto_respond(
     ticket_id: int,
     background_tasks: BackgroundTasks,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_active_user),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
 ) -> dict:
     """Trigger automatic response generation in background.
 

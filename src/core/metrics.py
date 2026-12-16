@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Prometheus metrics definitions."""
 from prometheus_client import Counter, Histogram
 
@@ -52,11 +51,11 @@ KB_SEARCH_LATENCY = Histogram(
 )
 
 __all__ = [
-    "HTTP_REQUESTS",
-    "HTTP_LATENCY",
-    "TASKS_TOTAL",
-    "INTEGRATION_SYNC_TOTAL",
-    "AGENT_REQUESTS",
     "AGENT_LATENCY",
+    "AGENT_REQUESTS",
+    "HTTP_LATENCY",
+    "HTTP_REQUESTS",
+    "INTEGRATION_SYNC_TOTAL",
     "KB_SEARCH_LATENCY",
+    "TASKS_TOTAL",
 ]

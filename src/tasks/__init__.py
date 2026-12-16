@@ -1,15 +1,14 @@
-# -*- coding: utf-8 -*-
 """Celery tasks package."""
 from src.tasks.agent_tasks import (
-    sync_ticket_task,
     generate_response_task,
-    reindex_kb_task,
     process_ticket,
+    reindex_kb_task,
+    sync_ticket_task,
 )
 
 __all__ = [
-    "sync_ticket_task",
     "generate_response_task",
-    "reindex_kb_task",
     "process_ticket",
+    "reindex_kb_task",
+    "sync_ticket_task",
 ]

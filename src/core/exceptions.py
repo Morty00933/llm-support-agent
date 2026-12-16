@@ -11,9 +11,7 @@ Benefits:
 """
 from __future__ import annotations
 
-
 from fastapi import HTTPException, status
-
 
 # ============================================================
 # BASE EXCEPTION CLASSES
@@ -271,28 +269,24 @@ class OllamaNotAvailableException(ServiceUnavailableException):
 # ============================================================
 
 __all__ = [
-    # Base
     "APIException",
-    # 4XX
     "BadRequestException",
-    "UnauthorizedException",
-    "ForbiddenException",
-    "NotFoundException",
     "ConflictException",
-    "UnprocessableEntityException",
-    "TooManyRequestsException",
-    # 5XX
-    "InternalServerErrorException",
-    "ServiceUnavailableException",
-    # Domain-specific
-    "TicketNotFoundException",
-    "UserNotFoundException",
-    "TenantNotFoundException",
-    "KBChunkNotFoundException",
     "EmailAlreadyExistsException",
-    "InvalidCredentialsException",
+    "ForbiddenException",
     "InactiveUserException",
-    "PermissionDeniedException",
+    "InternalServerErrorException",
+    "InvalidCredentialsException",
     "InvalidTokenException",
+    "KBChunkNotFoundException",
+    "NotFoundException",
     "OllamaNotAvailableException",
+    "PermissionDeniedException",
+    "ServiceUnavailableException",
+    "TenantNotFoundException",
+    "TicketNotFoundException",
+    "TooManyRequestsException",
+    "UnauthorizedException",
+    "UnprocessableEntityException",
+    "UserNotFoundException",
 ]

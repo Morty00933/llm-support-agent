@@ -2,14 +2,14 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, EmailStr, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.api.routers.auth import User
 from src.api.dependencies import require_admin
+from src.api.routers.auth import User
 from src.core.db import get_db
 from src.core.security import get_password_hash
 from src.domain.repos import UserRepository
@@ -58,10 +58,11 @@ class RoleUpdate(BaseModel):
 
 @router.get("", response_model=list[UserResponse])
 async def list_users(
+    *,
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=1000),
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_admin),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_admin)],
 ) -> list:
     """List all users in current tenant.
 
@@ -79,8 +80,8 @@ async def list_users(
 @router.post("", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 async def create_user(
     user_data: UserCreate,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_admin),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_admin)],
 ) -> User:
     """Create a new user in current tenant.
 
@@ -124,8 +125,8 @@ async def create_user(
 @router.get("/{user_id}", response_model=UserResponse)
 async def get_user(
     user_id: int,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_admin),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_admin)],
 ) -> User:
     """Get user by ID.
 
@@ -147,8 +148,8 @@ async def get_user(
 async def update_user(
     user_id: int,
     user_data: UserUpdate,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_admin),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_admin)],
 ) -> User:
     """Update user details.
 
@@ -186,8 +187,8 @@ async def update_user(
 async def update_user_role(
     user_id: int,
     role_data: RoleUpdate,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_admin),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_admin)],
 ) -> User:
     """Change user role.
 
@@ -250,8 +251,8 @@ async def update_user_role(
 @router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def deactivate_user(
     user_id: int,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_admin),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_admin)],
 ):
     """Deactivate a user (soft delete).
 

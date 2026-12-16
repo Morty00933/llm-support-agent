@@ -1,7 +1,10 @@
 from __future__ import annotations
+
 import logging
 import sys
+
 import structlog
+
 from .config import settings
 
 

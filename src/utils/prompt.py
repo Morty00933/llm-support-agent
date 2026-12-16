@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Prompt formatting utilities.
 
 УНИФИЦИРУЕТ форматирование KB контекста из:

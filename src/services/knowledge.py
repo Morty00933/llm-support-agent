@@ -8,8 +8,8 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 from tenacity import retry, stop_after_attempt, wait_exponential
 
-from src.domain.repos import KBChunkRepository
 from src.domain.models import KBChunk
+from src.domain.repos import KBChunkRepository
 
 # Try to import pgvector
 try:
@@ -76,7 +76,7 @@ class KnowledgeService:
         tenant_id: int,
         query_embedding: list[float],
         limit: int = 5,
-        threshold: float = 0.7,  # noqa: ARG002 - kept for API compatibility
+        threshold: float = 0.7,
     ) -> list[dict[str, Any]]:
         """Search for similar chunks using vector similarity."""
         if not HAS_PGVECTOR:
@@ -200,7 +200,7 @@ class EmbeddingGenerator:
     """
 
     def __init__(self, model_name: str | None = None):
-        from src.services.ollama import get_ollama_client, OllamaError
+        from src.services.ollama import OllamaError, get_ollama_client
 
         self._ollama = get_ollama_client()
         self._ollama_error = OllamaError

@@ -1,15 +1,15 @@
 from __future__ import annotations
 
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.api.routers.auth import User, get_current_active_user
 from src.core.config import settings
 from src.core.db import get_db
 from src.domain import repos
-from src.api.routers.auth import get_current_active_user, User
-
 
 router = APIRouter(tags=["integrations"])
 
@@ -42,7 +42,7 @@ class ExternalRefResponse(BaseModel):
 
 @router.get("/status", response_model=list[IntegrationStatus])
 async def get_integrations_status(
-    current_user: User = Depends(get_current_active_user),
+    current_user: Annotated[User, Depends(get_current_active_user)],
 ) -> list[dict]:
     return [
         {
@@ -63,8 +63,8 @@ async def get_integrations_status(
 @router.post("/jira/sync", response_model=ExternalRefResponse)
 async def sync_to_jira(
     data: JiraTicketCreate,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_active_user),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
 ) -> dict:
     if not settings.jira_enabled:
         raise HTTPException(
@@ -123,8 +123,8 @@ async def sync_to_jira(
 @router.get("/jira/{ticket_id}", response_model=ExternalRefResponse | None)
 async def get_jira_reference(
     ticket_id: int,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_active_user),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
 ) -> dict | None:
     ticket = await repos.get_ticket(db, current_user.tenant_id, ticket_id)
     if not ticket:
@@ -148,8 +148,8 @@ async def get_jira_reference(
 @router.post("/zendesk/sync", response_model=ExternalRefResponse)
 async def sync_to_zendesk(
     data: ZendeskTicketCreate,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_active_user),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
 ) -> dict:
     if not settings.zendesk_enabled:
         raise HTTPException(
@@ -208,8 +208,8 @@ async def sync_to_zendesk(
 @router.get("/zendesk/{ticket_id}", response_model=ExternalRefResponse | None)
 async def get_zendesk_reference(
     ticket_id: int,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_active_user),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
 ) -> dict | None:
     ticket = await repos.get_ticket(db, current_user.tenant_id, ticket_id)
     if not ticket:

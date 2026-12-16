@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Authentication router - FIXED VERSION.
 
 ИСПРАВЛЕНИЯ:
@@ -11,7 +10,7 @@
 from __future__ import annotations
 
 from datetime import datetime
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
@@ -22,22 +21,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.config import settings
 from src.core.db import get_db
 from src.core.exceptions import (
+    BadRequestException,
     EmailAlreadyExistsException,
     InactiveUserException,
     InvalidCredentialsException,
     InvalidTokenException,
-    BadRequestException,
 )
 from src.core.security import (
     create_access_token,
     create_refresh_token,
     get_password_hash,
-    verify_password,
     validate_password_strength,
+    verify_password,
 )
 from src.domain.models import User
 from src.domain.repos import UserRepository
-
 
 router = APIRouter(tags=["auth"])
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/v1/auth/login")
@@ -103,8 +101,8 @@ class ChangePasswordRequest(BaseModel):
 
 
 async def get_current_user(
-    token: str = Depends(oauth2_scheme),
-    db: AsyncSession = Depends(get_db),
+    token: Annotated[str, Depends(oauth2_scheme)],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> User:
     """Get current authenticated user from JWT token."""
     credentials_exception = HTTPException(
@@ -143,7 +141,7 @@ async def get_current_user(
 
 
 async def get_current_active_user(
-    current_user: User = Depends(get_current_user),
+    current_user: Annotated[User, Depends(get_current_user)],
 ) -> User:
     """Get current active user."""
     if not current_user.is_active:
@@ -183,7 +181,7 @@ def _create_token_response(user: User) -> dict:
 @router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
 async def register(
     user_data: UserCreate,
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> User:
     """Register a new user."""
     user_repo = UserRepository(db)
@@ -215,8 +213,8 @@ async def register(
 
 @router.post("/login", response_model=Token)
 async def login_form(
-    form_data: OAuth2PasswordRequestForm = Depends(),
-    db: AsyncSession = Depends(get_db),
+    form_data: Annotated[OAuth2PasswordRequestForm, Depends()],
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
     """Login with OAuth2 form (username/password)."""
     user_repo = UserRepository(db)
@@ -237,7 +235,7 @@ async def login_form(
 @router.post("/login/json", response_model=Token)
 async def login_json(
     credentials: UserLogin,
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
     """Login with JSON body."""
     user_repo = UserRepository(db)
@@ -257,7 +255,7 @@ async def login_json(
 @router.post("/refresh", response_model=Token)
 async def refresh_token(
     request: RefreshTokenRequest,
-    db: AsyncSession = Depends(get_db),
+    db: Annotated[AsyncSession, Depends(get_db)],
 ) -> dict:
     """Refresh access token using refresh token."""
     try:
@@ -297,7 +295,7 @@ async def refresh_token(
 
 @router.get("/me", response_model=UserResponse)
 async def get_me(
-    current_user: User = Depends(get_current_active_user),
+    current_user: Annotated[User, Depends(get_current_active_user)],
 ) -> User:
     """Get current user profile."""
     return current_user
@@ -306,8 +304,8 @@ async def get_me(
 @router.patch("/me", response_model=UserResponse)
 async def update_me(
     update_data: UserUpdate,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_active_user),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
 ) -> User:
     """Update current user profile."""
     user_repo = UserRepository(db)
@@ -331,8 +329,8 @@ async def update_me(
 @router.post("/change-password", status_code=status.HTTP_200_OK)
 async def change_password(
     request: ChangePasswordRequest,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_active_user),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
 ) -> dict:
     """Change current user's password."""
     # Verify current password
@@ -355,12 +353,12 @@ async def change_password(
 
 
 __all__ = [
-    "router",
-    "get_current_user",
-    "get_current_active_user",
-    "get_password_hash",
-    "verify_password",
+    "User",
     "create_access_token",
     "create_refresh_token",
-    "User",
+    "get_current_active_user",
+    "get_current_user",
+    "get_password_hash",
+    "router",
+    "verify_password",
 ]

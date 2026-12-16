@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect, Query
-from jose import jwt, JWTError
 import structlog
+from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
+from jose import JWTError, jwt
 
-from src.core.config import settings
 from src.api.websockets.manager import manager
+from src.core.config import settings
 
 logger = structlog.get_logger(__name__)
 
@@ -109,8 +109,8 @@ async def websocket_chat(
 
             if data.get("type") == "ask":
                 # Stream AI response
-                from src.services.agent import AgentService
                 from src.core.db import get_session_context
+                from src.services.agent import AgentService
 
                 async with get_session_context() as session:
                     agent = AgentService(session)

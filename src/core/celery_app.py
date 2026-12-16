@@ -1,15 +1,17 @@
-# -*- coding: utf-8 -*-
 """Celery application configuration - UNIFIED VERSION."""
 from __future__ import annotations
 
 import asyncio
-from typing import Any, Coroutine, TypeVar
+import logging
+from collections.abc import Coroutine
+from typing import Any, TypeVar
 
 from celery import Celery
 
 from src.core.config import settings
 from src.core.metrics import TASKS_TOTAL
 
+logger = logging.getLogger(__name__)
 T = TypeVar("T")
 
 
@@ -104,12 +106,12 @@ def check_db_task(self: Any) -> dict[str, Any]:
     TASKS_TOTAL.labels(self.name, "started").inc()
     try:
         is_connected = run_async(check_db_connection())
-        return {"database": "connected" if is_connected else "disconnected"}
     except Exception as e:
+        logger.exception("Database health check failed")
         TASKS_TOTAL.labels(self.name, "failed").inc()
         return {"database": "error", "error": str(e)}
-    finally:
-        TASKS_TOTAL.labels(self.name, "succeeded").inc()
+    TASKS_TOTAL.labels(self.name, "succeeded" if is_connected else "failed").inc()
+    return {"database": "connected" if is_connected else "disconnected"}
 
 
 # ============================================================
@@ -118,7 +120,7 @@ def check_db_task(self: Any) -> dict[str, Any]:
 
 __all__ = [
     "celery_app",
-    "run_async",
-    "ping",
     "check_db_task",
+    "ping",
+    "run_async",
 ]

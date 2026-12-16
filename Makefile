@@ -184,19 +184,22 @@ ollama-rm: ## Remove a model (use: make ollama-rm MODEL=name)
 # TESTING
 # ============================================================
 
+TEST_DB_NAME ?= llm_agent_test
+TEST_RUNNER = docker compose exec -e ENV=test -e DB_NAME=$(TEST_DB_NAME) backend pytest
+
 test: ## Run all tests
 	@echo "Running tests..."
-	docker compose exec backend pytest tests/ -v
+	$(TEST_RUNNER) tests/ -v
 
 test-cov: ## Run tests with coverage
 	@echo "Running tests with coverage..."
-	docker compose exec backend pytest tests/ -v --cov=src --cov-report=term --cov-report=html
+	$(TEST_RUNNER) tests/ -v --cov=src --cov-report=term --cov-report=html
 
 test-unit: ## Run unit tests only
-	docker compose exec backend pytest tests/test_unit*.py -v
+	$(TEST_RUNNER) tests/test_unit*.py -v
 
 test-e2e: ## Run E2E tests only
-	docker compose exec backend pytest tests/test_e2e.py -v
+	$(TEST_RUNNER) tests/test_e2e.py -v
 
 lint: ## Run linter
 	@echo "Running linter..."

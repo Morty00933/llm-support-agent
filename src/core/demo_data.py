@@ -1,12 +1,13 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select
-import structlog
+from datetime import UTC, datetime, timedelta
 
-from src.domain.models import User, Ticket, Message
+import structlog
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
 from src.core.security import hash_password
+from src.domain.models import Message, Ticket, User
 
 logger = structlog.get_logger(__name__)
 
@@ -90,7 +91,7 @@ class DemoDataSeeder:
                 "priority": "low",
                 "tenant_id": tenant_id,
                 "created_by_id": user.id,
-                "created_at": datetime.now(timezone.utc) - timedelta(days=2),
+                "created_at": datetime.now(UTC) - timedelta(days=2),
             },
             {
                 "title": "Unable to create new ticket",
@@ -99,7 +100,7 @@ class DemoDataSeeder:
                 "priority": "high",
                 "tenant_id": tenant_id,
                 "created_by_id": user.id,
-                "created_at": datetime.now(timezone.utc) - timedelta(hours=5),
+                "created_at": datetime.now(UTC) - timedelta(hours=5),
             },
             {
                 "title": "Question about support hours",
@@ -108,7 +109,7 @@ class DemoDataSeeder:
                 "priority": "medium",
                 "tenant_id": tenant_id,
                 "created_by_id": user.id,
-                "created_at": datetime.now(timezone.utc) - timedelta(minutes=30),
+                "created_at": datetime.now(UTC) - timedelta(minutes=30),
             },
             {
                 "title": "Refund request for order #12345",
@@ -117,7 +118,7 @@ class DemoDataSeeder:
                 "priority": "medium",
                 "tenant_id": tenant_id,
                 "created_by_id": user.id,
-                "created_at": datetime.now(timezone.utc) - timedelta(hours=12),
+                "created_at": datetime.now(UTC) - timedelta(hours=12),
             },
             {
                 "title": "Account security concern",
@@ -126,7 +127,7 @@ class DemoDataSeeder:
                 "priority": "urgent",
                 "tenant_id": tenant_id,
                 "created_by_id": user.id,
-                "created_at": datetime.now(timezone.utc) - timedelta(hours=1),
+                "created_at": datetime.now(UTC) - timedelta(hours=1),
             },
         ]
 

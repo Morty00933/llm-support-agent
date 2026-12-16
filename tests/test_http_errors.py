@@ -2,16 +2,16 @@
 Tests for HTTP errors module
 """
 from src.core.errors.http import (
-    HTTPError,
     BadRequestError,
-    UnauthorizedError,
-    ForbiddenError,
-    NotFoundError,
     ConflictError,
-    UnprocessableEntityError,
-    TooManyRequestsError,
+    ForbiddenError,
+    HTTPError,
     InternalServerError,
+    NotFoundError,
     ServiceUnavailableError,
+    TooManyRequestsError,
+    UnauthorizedError,
+    UnprocessableEntityError,
 )
 
 

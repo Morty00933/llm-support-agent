@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Domain package - models and repositories.
 
 This package contains:
@@ -10,36 +9,32 @@ Usage:
     from src.domain import Ticket, User, repos
     from src.domain.models import TicketStatus, TicketPriority
 """
+from src.domain import repos
 from src.domain.models import (
     Base,
-    Tenant,
-    User,
-    Ticket,
-    Message,
-    KBChunk,
-    TicketExternalRef,
     IntegrationSyncLog,
+    KBChunk,
+    Message,
     MessageRole,
-    TicketStatus,
+    Tenant,
+    Ticket,
+    TicketExternalRef,
     TicketPriority,
+    TicketStatus,
+    User,
 )
-from src.domain import repos
 
 __all__ = [
-    # Base
     "Base",
-    # Models
-    "Tenant",
-    "User",
-    "Ticket",
-    "Message",
-    "KBChunk",
-    "TicketExternalRef",
     "IntegrationSyncLog",
-    # Enums
+    "KBChunk",
+    "Message",
     "MessageRole",
-    "TicketStatus",
+    "Tenant",
+    "Ticket",
+    "TicketExternalRef",
     "TicketPriority",
-    # Repos module
+    "TicketStatus",
+    "User",
     "repos",
 ]

@@ -2,22 +2,23 @@ from __future__ import annotations
 
 import hashlib
 import logging
-from datetime import datetime, timezone
-from typing import Any, Sequence
+from collections.abc import Sequence
+from datetime import UTC, datetime
+from typing import Any
 
-from sqlalchemy import select, update, delete, and_, func, desc
+from sqlalchemy import and_, delete, desc, func, select, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
-from sqlalchemy.dialects.postgresql import insert
 
 from src.domain.models import (
-    User,
+    IntegrationSyncLog,
+    KBChunk,
+    Message,
     Tenant,
     Ticket,
-    Message,
-    KBChunk,
     TicketExternalRef,
-    IntegrationSyncLog,
+    User,
 )
 
 logger = logging.getLogger(__name__)
@@ -215,7 +216,7 @@ async def update_ticket(
         )
         return result.scalar_one_or_none()
     
-    update_data["updated_at"] = datetime.now(timezone.utc)
+    update_data["updated_at"] = datetime.now(UTC)
     
     stmt = (
         update(Ticket)
@@ -312,7 +313,7 @@ async def upsert_kb_chunks(
             index_elements=['tenant_id', 'chunk_hash'],
             set_={
                 'source': source,
-                'updated_at': datetime.now(timezone.utc),
+                'updated_at': datetime.now(UTC),
             }
         )
         
@@ -393,7 +394,7 @@ async def upsert_external_ref(
     update_dict = {
         'reference': reference,
         'metadata_json': metadata,
-        'updated_at': datetime.now(timezone.utc),
+        'updated_at': datetime.now(UTC),
     }
     if external_url is not None:
         update_dict['external_url'] = external_url
@@ -491,7 +492,7 @@ class UserRepository:
         if not update_data:
             return await self.get_by_id(user_id)
         
-        update_data["updated_at"] = datetime.now(timezone.utc)
+        update_data["updated_at"] = datetime.now(UTC)
         
         stmt = (
             update(User)
@@ -565,7 +566,7 @@ class TenantRepository:
         stmt = (
             update(Tenant)
             .where(Tenant.id == tenant_id)
-            .values(**kwargs, updated_at=datetime.now(timezone.utc))
+            .values(**kwargs, updated_at=datetime.now(UTC))
             .returning(Tenant)
         )
         result = await self.session.execute(stmt)
@@ -668,7 +669,7 @@ class TicketRepository:
             )
             return result.scalar_one_or_none()
 
-        update_data["updated_at"] = datetime.now(timezone.utc)
+        update_data["updated_at"] = datetime.now(UTC)
 
         stmt = (
             update(Ticket)
@@ -810,7 +811,7 @@ class KBChunkRepository:
                 .limit(limit)
             )
         except Exception as e:
-            logger.warning(f"Vector search not available, falling back to basic search: {e}")
+            logger.warning(f"Vector search not available, falling back to basic search: {e}", exc_info=True)
             stmt = (
                 select(KBChunk)
                 .where(
@@ -836,7 +837,7 @@ class KBChunkRepository:
                     KBChunk.is_current.is_(True),
                 )
             )
-            .values(is_current=False, archived_at=datetime.now(timezone.utc))
+            .values(is_current=False, archived_at=datetime.now(UTC))
         )
         result = await self.session.execute(stmt)
         await self.session.flush()
@@ -903,7 +904,7 @@ class KBChunkRepository:
                 index_elements=['tenant_id', 'chunk_hash'],
                 set_={
                     'source': source,
-                    'updated_at': datetime.now(timezone.utc),
+                    'updated_at': datetime.now(UTC),
                 }
             )
 
@@ -942,26 +943,26 @@ class KBChunkRepository:
 
 
 __all__ = [
-    "list_tenants",
-    "create_tenant",
-    "get_tenant_stats",
-    "get_user_by_email",
-    "create_user",
-    "list_tickets",
-    "get_ticket",
-    "create_ticket",
-    "update_ticket",
-    "delete_ticket",
-    "get_ticket_messages",
-    "create_message",
-    "upsert_kb_chunks",
-    "delete_kb_source",
-    "upsert_external_ref",
-    "get_external_ref",
-    "record_integration_sync",
-    "UserRepository",
+    "KBChunkRepository",
+    "MessageRepository",
     "TenantRepository",
     "TicketRepository",
-    "MessageRepository",
-    "KBChunkRepository",
+    "UserRepository",
+    "create_message",
+    "create_tenant",
+    "create_ticket",
+    "create_user",
+    "delete_kb_source",
+    "delete_ticket",
+    "get_external_ref",
+    "get_tenant_stats",
+    "get_ticket",
+    "get_ticket_messages",
+    "get_user_by_email",
+    "list_tenants",
+    "list_tickets",
+    "record_integration_sync",
+    "update_ticket",
+    "upsert_external_ref",
+    "upsert_kb_chunks",
 ]

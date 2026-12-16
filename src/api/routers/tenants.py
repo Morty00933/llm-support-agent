@@ -2,15 +2,15 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.domain.repos import TenantRepository
+from src.api.routers.auth import User, get_current_active_user
 from src.core.db import get_db
-from src.api.routers.auth import get_current_active_user, User
-
+from src.domain.repos import TenantRepository
 
 router = APIRouter(tags=["tenants"])
 
@@ -47,7 +47,7 @@ class TenantStats(BaseModel):
     total_kb_chunks: int
 
 
-def require_admin(current_user: User = Depends(get_current_active_user)) -> User:
+def require_admin(current_user: Annotated[User, Depends(get_current_active_user)]) -> User:
     """Require admin role."""
     if current_user.role != "admin":
         raise HTTPException(
@@ -59,8 +59,8 @@ def require_admin(current_user: User = Depends(get_current_active_user)) -> User
 
 @router.get("", response_model=list[TenantResponse])
 async def list_tenants(
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_admin),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_admin)],
 ) -> list:
     """List all tenants (admin only)."""
     tenant_repo = TenantRepository(db)
@@ -71,8 +71,8 @@ async def list_tenants(
 @router.post("", response_model=TenantResponse, status_code=status.HTTP_201_CREATED)
 async def create_tenant(
     data: TenantCreate,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_admin),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_admin)],
 ):
     """Create a new tenant (admin only)."""
     tenant_repo = TenantRepository(db)
@@ -86,8 +86,8 @@ async def create_tenant(
 
 @router.get("/current", response_model=TenantResponse)
 async def get_current_tenant(
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_active_user),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
 ):
     """Get current user's tenant."""
     tenant_repo = TenantRepository(db)
@@ -102,8 +102,8 @@ async def get_current_tenant(
 
 @router.get("/current/stats", response_model=TenantStats)
 async def get_current_tenant_stats(
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_active_user),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
 ) -> dict:
     """Get statistics for current tenant."""
     tenant_repo = TenantRepository(db)
@@ -114,8 +114,8 @@ async def get_current_tenant_stats(
 @router.get("/{tenant_id}", response_model=TenantResponse)
 async def get_tenant(
     tenant_id: int,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_admin),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_admin)],
 ):
     """Get a tenant by ID (admin only)."""
     tenant_repo = TenantRepository(db)
@@ -132,8 +132,8 @@ async def get_tenant(
 async def update_tenant(
     tenant_id: int,
     data: TenantUpdate,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_admin),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_admin)],
 ):
     """Update a tenant (admin only)."""
     tenant_repo = TenantRepository(db)
@@ -156,8 +156,8 @@ async def update_tenant(
 @router.get("/{tenant_id}/stats", response_model=TenantStats)
 async def get_tenant_stats(
     tenant_id: int,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_admin),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_admin)],
 ) -> dict:
     """Get statistics for a tenant (admin only)."""
     tenant_repo = TenantRepository(db)

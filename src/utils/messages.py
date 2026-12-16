@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Message formatting utilities.
 
 УНИФИЦИРУЕТ форматирование истории сообщений из:

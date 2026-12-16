@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import hashlib
-import magic  # python-magic
 from pathlib import Path
-from typing import Any, BinaryIO
+from typing import Any, BinaryIO, ClassVar
 
+import magic  # python-magic
 import structlog
 
 logger = structlog.get_logger(__name__)
@@ -25,7 +25,7 @@ class InvalidFileTypeError(FileValidationError):
 class FileValidator:
     """Validates uploaded files for security and format compliance."""
 
-    ALLOWED_MIME_TYPES = {
+    ALLOWED_MIME_TYPES: ClassVar[dict[str, list[str]]] = {
         "text/plain": [".txt"],
         "text/markdown": [".md"],
         "application/pdf": [".pdf"],

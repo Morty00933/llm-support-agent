@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Pydantic schemas - CENTRALIZED VERSION.
 
 Все схемы API в одном месте для избежания дублирования.
@@ -8,8 +7,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Any
 
-from pydantic import BaseModel, Field, EmailStr
-
+from pydantic import BaseModel, EmailStr, Field
 
 # ============================================================
 # AUTH SCHEMAS
@@ -277,39 +275,33 @@ class ExternalRefResponse(BaseModel):
 # ============================================================
 
 __all__ = [
-    # Auth
-    "UserCreate",
-    "UserLogin",
-    "UserUpdate",
-    "UserResponse",
-    "Token",
-    "RefreshTokenRequest",
-    "ChangePasswordRequest",
-    # Tickets
-    "TicketCreate",
-    "TicketUpdate",
-    "TicketResponse",
-    "MessageCreate",
-    "MessageResponse",
-    # Agent
-    "TicketRespondRequest",
-    "FreeformRequest",
     "AgentResponseSchema",
-    "HealthStatus",
-    # KB
-    "ChunkCreate",
+    "ChangePasswordRequest",
     "ChunkBulkCreate",
+    "ChunkCreate",
     "ChunkResponse",
-    "SearchQuery",
-    "SearchResult",
-    # Tenant
-    "TenantCreate",
-    "TenantUpdate",
-    "TenantResponse",
-    "TenantStats",
-    # Integrations
+    "ExternalRefResponse",
+    "FreeformRequest",
+    "HealthStatus",
     "IntegrationStatus",
     "IntegrationSyncRequest",
     "IntegrationSyncResponse",
-    "ExternalRefResponse",
+    "MessageCreate",
+    "MessageResponse",
+    "RefreshTokenRequest",
+    "SearchQuery",
+    "SearchResult",
+    "TenantCreate",
+    "TenantResponse",
+    "TenantStats",
+    "TenantUpdate",
+    "TicketCreate",
+    "TicketRespondRequest",
+    "TicketResponse",
+    "TicketUpdate",
+    "Token",
+    "UserCreate",
+    "UserLogin",
+    "UserResponse",
+    "UserUpdate",
 ]

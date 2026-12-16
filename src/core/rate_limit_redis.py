@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import time
-from typing import Optional
-from redis.asyncio import Redis
+
 import structlog
+from redis.asyncio import Redis
 
 logger = structlog.get_logger(__name__)
 
@@ -26,9 +26,9 @@ class RedisRateLimiter:
     async def is_allowed(
         self,
         identifier: str,
-        endpoint: Optional[str] = None,
-        max_requests: Optional[int] = None,
-        window_seconds: Optional[int] = None,
+        endpoint: str | None = None,
+        max_requests: int | None = None,
+        window_seconds: int | None = None,
     ) -> tuple[bool, int]:
         """
         Check if request is allowed.
@@ -80,7 +80,7 @@ class RedisRateLimiter:
 
         return True, 0
 
-    async def reset(self, identifier: str, endpoint: Optional[str] = None):
+    async def reset(self, identifier: str, endpoint: str | None = None):
         """Reset rate limit for identifier."""
         key = f"{self.key_prefix}:{identifier}"
         if endpoint:

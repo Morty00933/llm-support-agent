@@ -1,17 +1,16 @@
-# -*- coding: utf-8 -*-
 """Database configuration and session management."""
 from __future__ import annotations
 
 import logging
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
 
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import (
-    AsyncSession,
     AsyncEngine,
-    create_async_engine,
+    AsyncSession,
     async_sessionmaker,
+    create_async_engine,
 )
 
 from src.core.config import settings
@@ -43,8 +42,8 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
     async with async_session_maker() as session:
         try:
             yield session
-        except Exception as e:
-            logger.error(f"Database session error: {e}", exc_info=True)
+        except Exception:
+            logger.exception("Database session error")
             await session.rollback()
             raise
         finally:
@@ -58,8 +57,8 @@ async def get_session_context() -> AsyncGenerator[AsyncSession, None]:
         try:
             yield session
             await session.commit()
-        except Exception as e:
-            logger.error(f"Session context error: {e}", exc_info=True)
+        except Exception:
+            logger.exception("Session context error")
             await session.rollback()
             raise
         finally:
@@ -73,7 +72,7 @@ async def check_db_connection() -> bool:
             await session.execute(text("SELECT 1"))
             return True
     except Exception as e:
-        logger.warning(f"Database connection check failed: {e}")
+        logger.warning(f"Database connection check failed: {e}", exc_info=True)
         return False
 
 
@@ -91,11 +90,11 @@ async def init_db() -> None:
 
 
 __all__ = [
-    "engine",
     "async_session_maker",
-    "get_db",
-    "get_session_context",
     "check_db_connection",
     "close_db",
+    "engine",
+    "get_db",
+    "get_session_context",
     "init_db",
 ]

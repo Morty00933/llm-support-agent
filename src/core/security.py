@@ -2,15 +2,15 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timedelta, timezone
-from typing import Any, Optional
+from datetime import UTC, datetime, timedelta
+from typing import Any
 
+import bcrypt as _bcrypt_module
 from jose import jwt
 from passlib.context import CryptContext
 
 from .config import settings
 
-import bcrypt as _bcrypt_module
 _original_hashpw = _bcrypt_module.hashpw
 
 
@@ -86,8 +86,8 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     except (ValueError, TypeError) as e:
         logger.warning(f"Password verification failed: {e}")
         return False
-    except Exception as e:
-        logger.error(f"Unexpected error in password verification: {e}", exc_info=True)
+    except Exception:
+        logger.exception("Unexpected error in password verification")
         return False
 
 
@@ -96,7 +96,7 @@ def create_access_token(
     subject: str | None = None,
     tenant: int | None = None,
     expires_delta: timedelta | None = None,
-    expires_minutes: Optional[int] = None,
+    expires_minutes: int | None = None,
 ) -> str:
     """Create JWT access token."""
     if subject is not None and tenant is not None:
@@ -110,17 +110,17 @@ def create_access_token(
         raise ValueError("Either 'data' or both 'subject' and 'tenant' must be provided")
 
     if expires_delta:
-        expire = datetime.now(timezone.utc) + expires_delta
+        expire = datetime.now(UTC) + expires_delta
     elif expires_minutes:
-        expire = datetime.now(timezone.utc) + timedelta(minutes=expires_minutes)
+        expire = datetime.now(UTC) + timedelta(minutes=expires_minutes)
     else:
-        expire = datetime.now(timezone.utc) + timedelta(
+        expire = datetime.now(UTC) + timedelta(
             minutes=settings.jwt.expire_minutes
         )
 
     to_encode.update({
         "exp": expire,
-        "iat": datetime.now(timezone.utc),
+        "iat": datetime.now(UTC),
         "type": "access",
         "aud": settings.jwt.audience,
         "iss": settings.jwt.issuer,
@@ -134,13 +134,13 @@ def create_refresh_token(data: dict[str, Any]) -> str:
     """Create JWT refresh token."""
     to_encode = data.copy()
 
-    expire = datetime.now(timezone.utc) + timedelta(
+    expire = datetime.now(UTC) + timedelta(
         days=settings.jwt.refresh_expire_days
     )
 
     to_encode.update({
         "exp": expire,
-        "iat": datetime.now(timezone.utc),
+        "iat": datetime.now(UTC),
         "type": "refresh",
         "aud": settings.jwt.audience,
         "iss": settings.jwt.issuer,
@@ -150,10 +150,10 @@ def create_refresh_token(data: dict[str, Any]) -> str:
 
 
 __all__ = [
-    "validate_password_strength",
-    "hash_password",
-    "get_password_hash",
-    "verify_password",
     "create_access_token",
     "create_refresh_token",
+    "get_password_hash",
+    "hash_password",
+    "validate_password_strength",
+    "verify_password",
 ]

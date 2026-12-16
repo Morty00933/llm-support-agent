@@ -1203,27 +1203,30 @@ tests/
 
 ### Запуск тестов
 
+Тестам API нужны отдельная база PostgreSQL с pgvector и тестовый Redis.
+Подготовьте пустую базу с именем, которое заканчивается на `_test`, и укажите
+переменные подключения `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`,
+`REDIS_HOST`, `REDIS_PORT` и отдельный `JWT_SECRET` (не менее 32 символов).
+Пример запуска из корня проекта в Bash для уже созданной базы `llm_agent_test`:
+
 ```bash
-# Все тесты
-make test
+export ENV=test DB_NAME=llm_agent_test
+python -m pytest
+```
 
-# С покрытием
-make test-cov
+При первом запуске тестовый пользователь должен иметь право создать расширение
+`vector` в схеме `public`, либо администратор должен установить его заранее.
+Каждый запуск создаёт отдельную схему со случайным именем. После тестов удаляется
+только эта схема. В Docker Compose переменные нужно передать внутрь контейнера
+через `docker compose exec -e ENV=test -e DB_NAME=llm_agent_test backend pytest`.
 
-# Конкретный файл
-docker-compose exec backend pytest tests/test_auth.py -v
+Браузерная проверка изоляции черновиков работает на готовой сборке
+с имитацией API, без реальных обращений и подключения к модели.
 
-# Конкретный тест
-docker-compose exec backend pytest tests/test_auth.py::test_login_success -v
-
-# С выводом print()
-docker-compose exec backend pytest tests/test_agent.py -v -s
-
-# Параллельно
-docker-compose exec backend pytest -n auto
-
-# Watch mode
-docker-compose exec backend ptw tests/
+```bash
+(cd frontend && npm ci && npm run build)
+python -m playwright install chromium
+python -m pytest --no-cov frontend/tests/test_ticket_navigation.py
 ```
 
 ### Fixtures (conftest.py)

@@ -2,11 +2,11 @@
 Tests for message formatting utilities
 """
 from src.utils.messages import (
-    truncate_message,
-    format_conversation_history,
-    build_llm_messages,
-    ROLE_NAMES,
     LLM_ROLE_MAP,
+    ROLE_NAMES,
+    build_llm_messages,
+    format_conversation_history,
+    truncate_message,
 )
 
 

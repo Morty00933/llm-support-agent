@@ -4,11 +4,12 @@ Role-Based Access Control (RBAC) System
 Defines permissions and role-based access control decorators.
 """
 
+from collections.abc import Callable
 from enum import Enum
 from functools import wraps
-from typing import Callable, List
 
 from fastapi import HTTPException, status
+
 from src.domain.models import User
 
 
@@ -135,7 +136,7 @@ def has_permission(user: User, permission: Permission) -> bool:
     return permission in user_permissions
 
 
-def has_any_permission(user: User, permissions: List[Permission]) -> bool:
+def has_any_permission(user: User, permissions: list[Permission]) -> bool:
     """
     Check if user has any of the specified permissions.
 
@@ -149,7 +150,7 @@ def has_any_permission(user: User, permissions: List[Permission]) -> bool:
     return any(has_permission(user, perm) for perm in permissions)
 
 
-def has_all_permissions(user: User, permissions: List[Permission]) -> bool:
+def has_all_permissions(user: User, permissions: list[Permission]) -> bool:
     """
     Check if user has all of the specified permissions.
 
@@ -194,7 +195,7 @@ def require_permission(permission: Permission):
     return decorator
 
 
-def require_any_permission(permissions: List[Permission]):
+def require_any_permission(permissions: list[Permission]):
     """
     Decorator to require any of the specified permissions.
 
@@ -225,7 +226,7 @@ def require_any_permission(permissions: List[Permission]):
     return decorator
 
 
-def require_role(allowed_roles: List[str]):
+def require_role(allowed_roles: list[str]):
     """
     Decorator to require specific role(s).
 

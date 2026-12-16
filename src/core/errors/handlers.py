@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Exception handlers for FastAPI - FIXED VERSION.
 
 Централизованная обработка всех исключений.
@@ -10,8 +9,8 @@ import uuid
 from contextvars import ContextVar
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from src.domain.exceptions import DomainError
@@ -147,7 +146,7 @@ def setup_exception_handlers(app: FastAPI) -> None:
 
 
 __all__ = [
-    "setup_exception_handlers",
     "get_correlation_id",
     "set_correlation_id",
+    "setup_exception_handlers",
 ]

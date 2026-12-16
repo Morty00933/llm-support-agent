@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import base64
 import logging
-from typing import Any, Dict, Optional
+from typing import Any
 
 import httpx
 
@@ -24,7 +24,7 @@ class JiraClient:
         """
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
-        token = base64.b64encode(f"{email}:{api_token}".encode("utf-8")).decode("ascii")
+        token = base64.b64encode(f"{email}:{api_token}".encode()).decode("ascii")
         self._auth_header = {"Authorization": f"Basic {token}"}
         self._common_headers = {
             "Accept": "application/json",
@@ -33,8 +33,8 @@ class JiraClient:
         }
 
     async def _request(
-        self, method: str, path: str, json: Optional[Dict[str, Any]] = None
-    ) -> Dict[str, Any]:
+        self, method: str, path: str, json: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
         url = f"{self.base_url}{path}"
         async with httpx.AsyncClient(timeout=self.timeout) as client:
             r = await client.request(
@@ -43,13 +43,13 @@ class JiraClient:
             if r.status_code >= 400:
                 try:
                     detail = r.json()
-                except Exception as e:
+                except ValueError as e:
                     logger.debug(f"Failed to parse error response JSON: {e}")
                     detail = {"text": r.text}
                 raise JiraError(f"Jira API error {r.status_code}: {detail}")
             try:
                 return r.json()
-            except Exception as e:
+            except ValueError as e:
                 logger.debug(f"Failed to parse response JSON, returning empty dict: {e}")
                 return {}
 
@@ -60,8 +60,8 @@ class JiraClient:
         summary: str,
         description: str,
         issue_type: str = "Task",
-        fields_extra: Optional[Dict[str, Any]] = None,
-    ) -> Dict[str, Any]:
+        fields_extra: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         """
         Создаёт задачу в Jira:
         returns JSON с полями issue (id, key, self, ...)
@@ -78,7 +78,7 @@ class JiraClient:
             payload["fields"].update(fields_extra)
         return await self._request("POST", "/rest/api/3/issue", json=payload)
 
-    async def add_comment(self, issue_key: str, comment: str) -> Dict[str, Any]:
+    async def add_comment(self, issue_key: str, comment: str) -> dict[str, Any]:
         payload = {"body": comment}
         return await self._request(
             "POST", f"/rest/api/3/issue/{issue_key}/comment", json=payload
@@ -86,7 +86,7 @@ class JiraClient:
 
     async def transition_issue(
         self, issue_key: str, transition_id: str
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         payload = {"transition": {"id": transition_id}}
         return await self._request(
             "POST", f"/rest/api/3/issue/{issue_key}/transitions", json=payload
