@@ -6,7 +6,8 @@ Parses PDF, DOCX, TXT, MD files and chunks them for knowledge base.
 
 import re
 from pathlib import Path
-from typing import List, Dict, Any, BinaryIO
+from typing import Any, BinaryIO
+
 import structlog
 
 logger = structlog.get_logger(__name__)
@@ -18,7 +19,7 @@ class DocumentChunk:
     def __init__(
         self,
         content: str,
-        metadata: Dict[str, Any],
+        metadata: dict[str, Any],
         page_number: int | None = None,
         section: str | None = None,
     ):
@@ -27,7 +28,7 @@ class DocumentChunk:
         self.page_number = page_number
         self.section = section
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "content": self.content,
             "metadata": self.metadata,
@@ -70,7 +71,7 @@ class DocumentParser:
         file: BinaryIO,
         filename: str,
         source: str = "upload",
-    ) -> List[DocumentChunk]:
+    ) -> list[DocumentChunk]:
         """
         Parse a file and return chunks.
 
@@ -106,7 +107,7 @@ class DocumentParser:
         file: BinaryIO,
         filename: str,
         source: str,
-    ) -> List[DocumentChunk]:
+    ) -> list[DocumentChunk]:
         """Parse PDF file."""
         try:
             from pypdf import PdfReader
@@ -153,7 +154,7 @@ class DocumentParser:
         file: BinaryIO,
         filename: str,
         source: str,
-    ) -> List[DocumentChunk]:
+    ) -> list[DocumentChunk]:
         """Parse DOCX file."""
         try:
             from docx import Document
@@ -210,7 +211,7 @@ class DocumentParser:
         file: BinaryIO,
         filename: str,
         source: str,
-    ) -> List[DocumentChunk]:
+    ) -> list[DocumentChunk]:
         """Parse plain text or markdown file."""
         file.seek(0)
         text = file.read().decode("utf-8", errors="ignore")
@@ -246,10 +247,10 @@ class DocumentParser:
     def _chunk_text(
         self,
         text: str,
-        metadata: Dict[str, Any],
+        metadata: dict[str, Any],
         page_number: int | None = None,
         section: str | None = None,
-    ) -> List[DocumentChunk]:
+    ) -> list[DocumentChunk]:
         """
         Split text into overlapping chunks.
 
@@ -301,7 +302,7 @@ class DocumentParser:
 
         return chunks
 
-    def _detect_sections(self, text: str) -> List[tuple[str, str]]:
+    def _detect_sections(self, text: str) -> list[tuple[str, str]]:
         """
         Detect sections in document based on headers.
 
@@ -347,7 +348,7 @@ class RAGOptimizer:
     """Optimizes chunks for RAG retrieval."""
 
     @staticmethod
-    def add_context_to_chunks(chunks: List[DocumentChunk]) -> List[DocumentChunk]:
+    def add_context_to_chunks(chunks: list[DocumentChunk]) -> list[DocumentChunk]:
         """
         Add contextual information to chunks for better retrieval.
 
@@ -387,7 +388,7 @@ class RAGOptimizer:
         return enhanced_chunks
 
     @staticmethod
-    def deduplicate_chunks(chunks: List[DocumentChunk], threshold: float = 0.9) -> List[DocumentChunk]:
+    def deduplicate_chunks(chunks: list[DocumentChunk], threshold: float = 0.9) -> list[DocumentChunk]:
         """
         Remove duplicate or very similar chunks.
 

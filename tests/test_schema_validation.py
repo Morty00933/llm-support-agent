@@ -3,20 +3,21 @@ Tests for schema validation
 """
 import pytest
 from pydantic import ValidationError
+
 from src.schemas import (
+    AgentResponseSchema,
+    ChunkCreate,
+    FreeformRequest,
+    MessageCreate,
+    SearchQuery,
+    TenantCreate,
+    TicketCreate,
+    TicketRespondRequest,
+    TicketUpdate,
+    Token,
     UserCreate,
     UserLogin,
     UserUpdate,
-    TicketCreate,
-    TicketUpdate,
-    MessageCreate,
-    ChunkCreate,
-    SearchQuery,
-    Token,
-    TenantCreate,
-    FreeformRequest,
-    AgentResponseSchema,
-    TicketRespondRequest,
 )
 
 

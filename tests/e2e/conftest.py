@@ -5,20 +5,18 @@ These tests require a running frontend on localhost:3000.
 They are skipped when the frontend is not available.
 """
 
-import pytest
 import socket
-from playwright.sync_api import sync_playwright, Browser, BrowserContext, Page
+
+import pytest
+from playwright.sync_api import Browser, BrowserContext, Page, sync_playwright
 
 
 def is_frontend_available(host: str = "localhost", port: int = 3000) -> bool:
     """Check if frontend server is reachable."""
     try:
-        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        sock.settimeout(1)
-        result = sock.connect_ex((host, port))
-        sock.close()
-        return result == 0
-    except Exception:
+        with socket.create_connection((host, port), timeout=1):
+            return True
+    except OSError:
         return False
 
 

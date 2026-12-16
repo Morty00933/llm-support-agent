@@ -2,14 +2,14 @@
 from unittest.mock import MagicMock
 
 from src.core.permissions import (
-    Permission,
     ROLE_PERMISSIONS,
-    has_permission,
-    has_any_permission,
-    has_all_permissions,
+    Permission,
     can_access_ticket,
-    can_update_ticket,
     can_delete_ticket,
+    can_update_ticket,
+    has_all_permissions,
+    has_any_permission,
+    has_permission,
 )
 
 

@@ -19,8 +19,8 @@ def _init_sentry() -> bool:
 
     try:
         import sentry_sdk  # type: ignore
-        from sentry_sdk.integrations.logging import LoggingIntegration  # type: ignore
         from sentry_sdk.integrations.fastapi import FastApiIntegration  # type: ignore
+        from sentry_sdk.integrations.logging import LoggingIntegration  # type: ignore
 
         sentry_logging = LoggingIntegration(
             level=logging.INFO,  # breadcrumbs
@@ -44,8 +44,8 @@ def _init_sentry() -> bool:
     except ImportError:
         log.warning("sentry_sdk not installed — Sentry disabled")
         return False
-    except Exception as e:  # на всякий случай не валим сервис
-        log.exception("Sentry init failed: %s", e)
+    except Exception:  # на всякий случай не валим сервис
+        log.exception("Sentry init failed")
         return False
 
 
@@ -58,10 +58,12 @@ def _init_opentelemetry() -> bool:
     try:
         # Опциональные импорты (если нет — просто пропускаем)
         from opentelemetry import trace  # type: ignore
+        from opentelemetry.exporter.otlp.proto.http.trace_exporter import (
+            OTLPSpanExporter,  # type: ignore
+        )
         from opentelemetry.sdk.resources import Resource  # type: ignore
         from opentelemetry.sdk.trace import TracerProvider  # type: ignore
         from opentelemetry.sdk.trace.export import BatchSpanProcessor  # type: ignore
-        from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter  # type: ignore
 
         resource = Resource.create(
             {
@@ -85,8 +87,8 @@ def _init_opentelemetry() -> bool:
     except ImportError:
         log.info("OpenTelemetry packages not installed — OTel disabled")
         return False
-    except Exception as e:
-        log.exception("OpenTelemetry init failed: %s", e)
+    except Exception:
+        log.exception("OpenTelemetry init failed")
         return False
 
 
@@ -101,6 +103,6 @@ def init_telemetry() -> None:
         otel_on = _init_opentelemetry()
         if not (sentry_on or otel_on):
             log.info("Telemetry: all optional backends are disabled (ok for local/dev)")
-    except Exception as e:
+    except Exception:
         # Никогда не ломаем приложение из-за телеметрии
-        log.exception("Telemetry initialization failed: %s", e)
+        log.exception("Telemetry initialization failed")

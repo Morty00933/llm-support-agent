@@ -198,8 +198,8 @@ class TestRoleManagement:
         self, client: AsyncClient, admin_headers, db_session, test_tenant
     ):
         """Test admin can promote agent to admin."""
-        from src.domain.repos import UserRepository
         from src.core.security import get_password_hash
+        from src.domain.repos import UserRepository
 
         # Create agent user
         user_repo = UserRepository(db_session)
@@ -292,8 +292,8 @@ class TestKBRoleProtection:
         self, client: AsyncClient, db_session, test_tenant
     ):
         """Test agent can create KB chunks."""
-        from src.domain.repos import UserRepository
         from src.core.security import get_password_hash
+        from src.domain.repos import UserRepository
 
         # Create agent user
         user_repo = UserRepository(db_session)

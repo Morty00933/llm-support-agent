@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from functools import lru_cache
-from typing import List
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -215,7 +214,7 @@ class Settings(BaseSettings):
         return v
     
     @property
-    def cors_origins_list(self) -> List[str]:
+    def cors_origins_list(self) -> list[str]:
         origins = [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
         
         if self.env == "prod" and "*" in origins:
@@ -273,13 +272,13 @@ settings = get_settings()
 
 
 __all__ = [
-    "Settings",
+    "CeleryConfig",
     "DatabaseConfig",
-    "RedisConfig",
+    "FeatureFlagsConfig",
     "JWTConfig",
     "OllamaConfig",
-    "CeleryConfig",
-    "FeatureFlagsConfig",
-    "settings",
+    "RedisConfig",
+    "Settings",
     "get_settings",
+    "settings",
 ]

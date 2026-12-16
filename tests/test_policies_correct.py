@@ -2,16 +2,16 @@
 Tests for agent policies - correct implementation
 """
 from src.agent.policies import (
-    should_escalate,
+    ALL_ESCALATION_KEYWORDS,
+    DEFAULT_TEMPERATURE,
+    ESCALATION_KEYWORDS,
+    LOW_CONFIDENCE_PHRASES,
+    MAX_STEPS,
     build_system_prompt,
     detect_language,
-    trim_text,
     normalize_whitespace,
-    ESCALATION_KEYWORDS,
-    ALL_ESCALATION_KEYWORDS,
-    LOW_CONFIDENCE_PHRASES,
-    DEFAULT_TEMPERATURE,
-    MAX_STEPS,
+    should_escalate,
+    trim_text,
 )
 
 

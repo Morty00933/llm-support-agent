@@ -1,30 +1,29 @@
-# -*- coding: utf-8 -*-
 """FastAPI Application Entry Point."""
 from __future__ import annotations
 
 import logging
 from contextlib import asynccontextmanager
+from typing import Annotated
 
-from fastapi import FastAPI, Depends
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from redis.asyncio import Redis
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.core.config import settings
-from src.core.db import get_db, close_db
-from src.core.errors.handlers import setup_exception_handlers
-from src.api.middlewares import RequestLoggingMiddleware, RedisRateLimitMiddleware
-
-from src.api.routers.auth import router as auth_router
-from src.api.routers.tickets import router as tickets_router
-from src.api.routers.kb import router as kb_router
-from src.api.routers.integrations import router as integrations_router
-from src.api.routers.tenants import router as tenants_router
+from src.api.middlewares import RedisRateLimitMiddleware, RequestLoggingMiddleware
 from src.api.routers.agent import router as agent_router
-from src.api.routers.websockets import router as websockets_router
+from src.api.routers.auth import router as auth_router
 from src.api.routers.demo import router as demo_router
+from src.api.routers.integrations import router as integrations_router
+from src.api.routers.kb import router as kb_router
+from src.api.routers.tenants import router as tenants_router
+from src.api.routers.tickets import router as tickets_router
 from src.api.routers.users import router as users_router
+from src.api.routers.websockets import router as websockets_router
+from src.core.config import settings
+from src.core.db import close_db, get_db
+from src.core.errors.handlers import setup_exception_handlers
 
 logger = logging.getLogger(__name__)
 
@@ -54,7 +53,7 @@ async def lifespan(app: FastAPI):
         from src.services.ollama import close_ollama_client
         await close_ollama_client()
     except Exception as e:
-        logger.warning(f"Error closing Ollama client: {e}")
+        logger.warning(f"Error closing Ollama client: {e}", exc_info=True)
 
 
 app = FastAPI(
@@ -101,13 +100,14 @@ async def health_check() -> dict:
 
 
 @app.get("/health/ready", tags=["health"])
-async def readiness_check(db: AsyncSession = Depends(get_db)) -> dict:
+async def readiness_check(db: Annotated[AsyncSession, Depends(get_db)]) -> dict:
     """Readiness check with database connectivity."""
     try:
         await db.execute(text("SELECT 1"))
         db_status = "connected"
-    except Exception as e:
-        db_status = f"error: {str(e)}"
+    except Exception:
+        logger.exception("Readiness database check failed")
+        db_status = "error"
 
     return {
         "status": "ready" if db_status == "connected" else "not_ready",
@@ -122,7 +122,7 @@ async def liveness_check() -> dict:
 
 
 if settings.prometheus_enabled:
-    from prometheus_client import generate_latest, CONTENT_TYPE_LATEST
+    from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
     from starlette.responses import Response
 
     @app.get("/metrics", tags=["metrics"], include_in_schema=False)

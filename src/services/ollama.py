@@ -63,8 +63,8 @@ class OllamaClient:
         except (httpx.ConnectError, httpx.TimeoutException) as e:
             logger.warning(f"Ollama health check failed - connection issue: {e}")
             return False
-        except Exception as e:
-            logger.error(f"Unexpected error in Ollama health check: {e}", exc_info=True)
+        except Exception:
+            logger.exception("Unexpected error in Ollama health check")
             return False
     
     async def list_models(self) -> list[dict[str, Any]]:
@@ -80,8 +80,8 @@ class OllamaClient:
         except httpx.HTTPStatusError as e:
             logger.error(f"Failed to list models - HTTP error: {e}")
             return []
-        except Exception as e:
-            logger.error(f"Unexpected error listing models: {e}", exc_info=True)
+        except Exception:
+            logger.exception("Unexpected error listing models")
             return []
     
     async def generate(
@@ -134,7 +134,7 @@ class OllamaClient:
         except httpx.HTTPStatusError as e:
             raise OllamaGenerationError(f"Ollama API error: {e.response.status_code} - {e.response.text}")
         except Exception as e:
-            raise OllamaGenerationError(f"Generation failed: {e}")
+            raise OllamaGenerationError(f"Generation failed: {e}") from e
     
     async def embed(self, text: str, model: str | None = None) -> list[float]:
         model = model or self.embed_model
@@ -174,7 +174,7 @@ class OllamaClient:
         except OllamaEmbeddingError:
             raise
         except Exception as e:
-            raise OllamaEmbeddingError(f"Embedding failed: {e}")
+            raise OllamaEmbeddingError(f"Embedding failed: {e}") from e
     
     async def embed_batch(
         self,
@@ -190,8 +190,8 @@ class OllamaClient:
             async with semaphore:
                 try:
                     return await self.embed(text, model)
-                except Exception as e:
-                    logger.error(f"Batch embed failed for text (len={len(text)}): {e}")
+                except Exception:
+                    logger.exception(f"Batch embed failed for text (len={len(text)})")
                     if raise_on_error:
                         raise
                     return []
@@ -219,10 +219,10 @@ async def close_ollama_client():
 
 __all__ = [
     "OllamaClient",
-    "OllamaError",
     "OllamaConnectionError",
-    "OllamaGenerationError",
     "OllamaEmbeddingError",
-    "get_ollama_client",
+    "OllamaError",
+    "OllamaGenerationError",
     "close_ollama_client",
+    "get_ollama_client",
 ]

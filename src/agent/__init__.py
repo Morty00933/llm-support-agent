@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Agent package.
 
 Provides escalation policies and system prompts for AI agent.
@@ -10,39 +9,35 @@ Main agent logic is in src/services/agent.py (AgentService).
 - tools.py (импорт несуществующей функции search_kb + не используется)
 """
 from .policies import (
-    # Функции
-    should_escalate,
-    build_system_prompt,
-    detect_language,
-    trim_text,
-    normalize_whitespace,
-    # Константы
-    ESCALATION_KEYWORDS,
     ALL_ESCALATION_KEYWORDS,
+    DEFAULT_TEMPERATURE,
     ESCALATE_KEYWORDS,
+    ESCALATION_KEYWORDS,
     LOW_CONFIDENCE_PHRASES,
+    MAX_STEPS,
+    NO_CONTEXT_NOTE,
     SYSTEM_PROMPT,
     SYSTEM_PROMPT_BASE,
-    NO_CONTEXT_NOTE,
-    MAX_STEPS,
-    DEFAULT_TEMPERATURE,
+    build_system_prompt,
+    detect_language,
+    normalize_whitespace,
+    should_escalate,
+    trim_text,
 )
 
 __all__ = [
-    # Functions
-    "should_escalate",
-    "build_system_prompt",
-    "detect_language",
-    "trim_text",
-    "normalize_whitespace",
-    # Constants
-    "ESCALATION_KEYWORDS",
     "ALL_ESCALATION_KEYWORDS",
+    "DEFAULT_TEMPERATURE",
     "ESCALATE_KEYWORDS",
+    "ESCALATION_KEYWORDS",
     "LOW_CONFIDENCE_PHRASES",
+    "MAX_STEPS",
+    "NO_CONTEXT_NOTE",
     "SYSTEM_PROMPT",
     "SYSTEM_PROMPT_BASE",
-    "NO_CONTEXT_NOTE",
-    "MAX_STEPS",
-    "DEFAULT_TEMPERATURE",
+    "build_system_prompt",
+    "detect_language",
+    "normalize_whitespace",
+    "should_escalate",
+    "trim_text",
 ]

@@ -1,13 +1,15 @@
 from __future__ import annotations
 
+from typing import Annotated
+
+import structlog
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
-import structlog
 
+from src.api.routers.auth import get_current_active_user
 from src.core.config import settings
 from src.core.db import get_db
 from src.core.demo_data import DemoDataSeeder
-from src.api.routers.auth import get_current_active_user
 from src.domain.models import User
 
 logger = structlog.get_logger(__name__)
@@ -17,8 +19,8 @@ router = APIRouter(tags=["demo"])
 
 @router.post("/seed", summary="Seed demo data")
 async def seed_demo_data(
-    session: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_active_user),
+    session: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
 ):
     """
     Seed demo data (users, tickets, messages).
@@ -41,8 +43,8 @@ async def seed_demo_data(
             "tenant_id": current_user.tenant_id,
         }
     except Exception as e:
-        logger.error("demo_data_seeding_failed", error=str(e))
-        raise HTTPException(status_code=500, detail=f"Failed to seed demo data: {str(e)}")
+        logger.exception("demo_data_seeding_failed")
+        raise HTTPException(status_code=500, detail=f"Failed to seed demo data: {e!s}")
 
 
 @router.get("/status", summary="Check demo mode status")

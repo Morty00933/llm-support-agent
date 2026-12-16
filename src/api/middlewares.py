@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Middleware для API - ИСПРАВЛЕННАЯ ВЕРСИЯ.
 
 ИСПРАВЛЕНИЯ:
@@ -9,12 +8,12 @@
 from __future__ import annotations
 
 import time
-from typing import Callable
+from collections.abc import Callable
 
+import structlog
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
 from starlette.responses import Response
-import structlog
 
 logger = structlog.get_logger(__name__)
 

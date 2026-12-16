@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-from typing import Dict, Set
-from fastapi import WebSocket
 import structlog
+from fastapi import WebSocket
 
 logger = structlog.get_logger(__name__)
 
@@ -12,10 +11,10 @@ class ConnectionManager:
 
     def __init__(self):
         # Map: ticket_id -> set of WebSocket connections
-        self.active_connections: Dict[int, Set[WebSocket]] = {}
+        self.active_connections: dict[int, set[WebSocket]] = {}
 
         # Map: user_id -> set of WebSocket connections
-        self.user_connections: Dict[int, Set[WebSocket]] = {}
+        self.user_connections: dict[int, set[WebSocket]] = {}
 
     async def connect(
         self,
@@ -66,8 +65,8 @@ class ConnectionManager:
         for connection in self.active_connections[ticket_id]:
             try:
                 await connection.send_json(message)
-            except Exception as e:
-                logger.error("websocket_send_failed", ticket_id=ticket_id, error=str(e))
+            except Exception:
+                logger.exception("websocket_send_failed", ticket_id=ticket_id)
                 disconnected.add(connection)
 
         # Clean up disconnected sockets
@@ -83,8 +82,8 @@ class ConnectionManager:
         for connection in self.user_connections[user_id]:
             try:
                 await connection.send_json(message)
-            except Exception as e:
-                logger.error("websocket_send_failed", user_id=user_id, error=str(e))
+            except Exception:
+                logger.exception("websocket_send_failed", user_id=user_id)
                 disconnected.add(connection)
 
         # Clean up

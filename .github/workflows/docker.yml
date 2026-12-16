@@ -24,7 +24,7 @@ jobs:
             dockerfile: Dockerfile.backend
             image-suffix: backend
           - context: frontend
-            dockerfile: Dockerfile.prod
+            dockerfile: frontend/Dockerfile.prod
             image-suffix: frontend
 
     steps:

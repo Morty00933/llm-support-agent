@@ -1,12 +1,13 @@
 """Базовые классы для доменных событий."""
 from __future__ import annotations
 
-from abc import ABC
-from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import Callable, Awaitable
-from uuid import uuid4
 import asyncio
+from abc import ABC
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from typing import ClassVar, Self
+from uuid import uuid4
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -14,7 +15,7 @@ class DomainEvent(ABC):
     """Базовый класс доменного события."""
     
     event_id: str = field(default_factory=lambda: str(uuid4()))
-    occurred_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    occurred_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     tenant_id: int | None = None
     
     @property
@@ -28,11 +29,11 @@ EventHandler = Callable[[DomainEvent], Awaitable[None]]
 class EventDispatcher:
     """Диспетчер доменных событий."""
 
-    _instance: "EventDispatcher | None" = None
+    _instance: ClassVar[Self | None] = None
     _handlers: dict[type[DomainEvent], list[EventHandler]]
     _global_handlers: list[EventHandler]
 
-    def __new__(cls) -> "EventDispatcher":
+    def __new__(cls) -> Self:
         if cls._instance is None:
             cls._instance = super().__new__(cls)
             cls._instance._handlers = {}

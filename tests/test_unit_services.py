@@ -1,8 +1,10 @@
-import pytest
 from unittest.mock import AsyncMock, MagicMock
-from src.services.agent import AgentService, AgentResponse
+
+import pytest
+
+from src.agent.policies import build_system_prompt, should_escalate
+from src.services.agent import AgentResponse, AgentService
 from src.services.embedding import EmbeddingService, SearchResult
-from src.agent.policies import should_escalate, build_system_prompt
 
 
 @pytest.mark.unit
@@ -21,7 +23,7 @@ class TestAgentPolicies:
         assert "lawsuit" in reason.lower() or "sue" in reason.lower()
     
     def test_should_escalate_complaint(self):
-        needs_escalation, reason = should_escalate("I want to file a complaint")
+        needs_escalation, _ = should_escalate("I want to file a complaint")
         assert needs_escalation is True
     
     def test_no_escalation_normal_query(self):
@@ -31,7 +33,7 @@ class TestAgentPolicies:
     
     def test_should_escalate_russian_keywords(self):
         # Use a keyword that's actually in the ESCALATION_KEYWORDS list
-        needs_escalation, reason = should_escalate("Я хочу вернуть деньги!")
+        needs_escalation, _ = should_escalate("Я хочу вернуть деньги!")
         assert needs_escalation is True
     
     def test_build_system_prompt_with_context(self):

@@ -2,13 +2,13 @@
 Basic tests for Prometheus metrics module
 """
 from src.core.metrics import (
-    HTTP_REQUESTS,
-    HTTP_LATENCY,
-    TASKS_TOTAL,
-    AGENT_REQUESTS,
     AGENT_LATENCY,
-    KB_SEARCH_LATENCY,
+    AGENT_REQUESTS,
+    HTTP_LATENCY,
+    HTTP_REQUESTS,
     INTEGRATION_SYNC_TOTAL,
+    KB_SEARCH_LATENCY,
+    TASKS_TOTAL,
 )
 
 

@@ -1,97 +1,69 @@
-# -*- coding: utf-8 -*-
 """Pytest configuration and fixtures."""
 from __future__ import annotations
 
+import uuid
+from collections.abc import AsyncGenerator
+from unittest.mock import MagicMock
+
 import pytest
 import pytest_asyncio
-import uuid
-from typing import AsyncGenerator, List
-from unittest.mock import MagicMock
-from httpx import AsyncClient, ASGITransport
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
+from httpx import ASGITransport, AsyncClient
+from sqlalchemy import URL, text
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
-from sqlalchemy import event
+from sqlalchemy.schema import CreateSchema, DropSchema
 
-from src.main import app
+from src.core.config import DatabaseConfig, settings
 from src.core.db import get_db
 from src.core.security import get_password_hash
-from src.domain.models import Base, Tenant, User, Ticket, KBChunk
-
-# ===================================================================
-# ВАЖНО: URL для Docker-окружения
-# Тесты запускаются ВНУТРИ контейнера backend, поэтому:
-# - hostname: postgres (имя сервиса в docker-compose)
-# - port: 5432 (внутренний порт)
-# - database: llm_agent (используем ту же БД, что и для dev)
-# ===================================================================
-TEST_DATABASE_URL = "postgresql+asyncpg://postgres:postgres@postgres:5432/llm_agent"
+from src.domain.models import Base, KBChunk, Tenant, Ticket, User
+from src.main import app
 
 
-# ===================================================================
-# DATABASE ENGINE & FIXTURES
-# ===================================================================
-
+def isolated_database_url(env: str, db: DatabaseConfig) -> URL:
+    """Never create tables in a development or production database."""
+    if env != "test" or not db.name.endswith("_test"):
+        raise RuntimeError("Tests require ENV=test and a separate DB_NAME ending in _test")
+    return URL.create(
+        "postgresql+asyncpg", username=db.user, password=db.password,
+        host=db.host, port=db.port, database=db.name,
+    )
 
 
 @pytest_asyncio.fixture(scope="session")
 async def test_engine():
-    """
-    Создаёт test engine один раз на всю сессию.
-    Таблицы создаются один раз в начале и удаляются в конце.
-    """
+    schema = f"test_{uuid.uuid4().hex}"
     engine = create_async_engine(
-        TEST_DATABASE_URL,
-        poolclass=NullPool,  # Отключаем пулинг для тестов
-        echo=False,
+        isolated_database_url(settings.env, settings.database),
+        poolclass=NullPool,
+        connect_args={"timeout": 10, "server_settings": {"search_path": f"{schema},public"}},
     )
-
-    # Создаём таблицы
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-
-    yield engine
-
-    # Удаляем таблицы
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
-
-    await engine.dispose()
-
-
-@pytest_asyncio.fixture(scope="function")
-async def db_session(test_engine) -> AsyncGenerator[AsyncSession, None]:
-    """
-    Создаёт новую сессию для каждого теста с автоматическим rollback.
-    Все изменения в БД откатываются после каждого теста.
-
-    Uses a shared connection with nested transaction to ensure all changes
-    are visible within the test but rolled back after.
-    """
-    connection = await test_engine.connect()
-    transaction = await connection.begin()
-
-    async_session_maker = async_sessionmaker(
-        bind=connection,
-        class_=AsyncSession,
-        expire_on_commit=False,
-    )
-
-    async with async_session_maker() as session:
-        # Start a nested transaction (savepoint)
-        await connection.begin_nested()
-
-        # Intercept commits to use savepoints instead
-        @event.listens_for(session.sync_session, "after_transaction_end")
-        def restart_savepoint(session, transaction):
-            if transaction.nested and not transaction._parent.nested:
-                session.begin_nested()
-
+    try:
+        async with engine.begin() as conn:
+            await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public"))
+            await conn.execute(CreateSchema(schema))
+            await conn.run_sync(Base.metadata.create_all, checkfirst=False)
         try:
-            yield session
+            yield engine
         finally:
-            await session.close()
+            async with engine.begin() as conn:
+                await conn.execute(DropSchema(schema, cascade=True))
+    finally:
+        await engine.dispose()
+
+
+@pytest_asyncio.fixture
+async def db_session(test_engine) -> AsyncGenerator[AsyncSession, None]:
+    """Application commits release only savepoints within the test transaction."""
+    async with test_engine.connect() as connection:
+        transaction = await connection.begin()
+        try:
+            async with AsyncSession(
+                bind=connection, expire_on_commit=False, join_transaction_mode="create_savepoint"
+            ) as session:
+                yield session
+        finally:
             await transaction.rollback()
-            await connection.close()
 
 
 @pytest_asyncio.fixture
@@ -188,7 +160,7 @@ async def test_ticket(db_session: AsyncSession, test_tenant: Tenant, test_user: 
 
 
 @pytest_asyncio.fixture(scope="function")
-async def test_kb_chunks(db_session: AsyncSession, test_tenant: Tenant) -> List[KBChunk]:
+async def test_kb_chunks(db_session: AsyncSession, test_tenant: Tenant) -> list[KBChunk]:
     """Создаёт тестовые KB chunks."""
     chunks = [
         KBChunk(

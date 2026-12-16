@@ -1,10 +1,8 @@
-# -*- coding: utf-8 -*-
 """Agent policies - escalation logic and prompts."""
 from __future__ import annotations
 
 import re
-from typing import Set, FrozenSet, Any
-
+from typing import Any
 
 DEFAULT_TEMPERATURE: float = 0.2
 DEFAULT_TOP_P: float = 0.9
@@ -12,7 +10,7 @@ MAX_STEPS: int = 4
 MIN_KB_SCORE_THRESHOLD: float = 0.5
 
 
-ESCALATION_KEYWORDS: dict[str, Set[str]] = {
+ESCALATION_KEYWORDS: dict[str, set[str]] = {
     "en": {
         "refund", "chargeback", "money back",
         "lawsuit", "lawyer", "attorney", "legal", "sue", "court",
@@ -29,7 +27,7 @@ ESCALATION_KEYWORDS: dict[str, Set[str]] = {
     },
 }
 
-ALL_ESCALATION_KEYWORDS: FrozenSet[str] = frozenset(
+ALL_ESCALATION_KEYWORDS: frozenset[str] = frozenset(
     keyword
     for keywords in ESCALATION_KEYWORDS.values()
     for keyword in keywords
@@ -37,7 +35,7 @@ ALL_ESCALATION_KEYWORDS: FrozenSet[str] = frozenset(
 
 ESCALATE_KEYWORDS = ALL_ESCALATION_KEYWORDS
 
-LOW_CONFIDENCE_PHRASES: FrozenSet[str] = frozenset({
+LOW_CONFIDENCE_PHRASES: frozenset[str] = frozenset({
     "i don't know",
     "i'm not sure",
     "i cannot",

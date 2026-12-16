@@ -11,11 +11,11 @@ import logging
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import select, and_, text
+from sqlalchemy import and_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.domain.models import KBChunk
-from src.services.ollama import OllamaClient, get_ollama_client, OllamaError
+from src.services.ollama import OllamaClient, OllamaError, get_ollama_client
 
 logger = logging.getLogger(__name__)
 
@@ -102,8 +102,8 @@ class EmbeddingService:
             )
             await self.db.execute(stmt)
             return True
-        except Exception as e:
-            logger.error(f"Failed to update embedding for chunk {chunk_id}: {e}")
+        except Exception:
+            logger.exception(f"Failed to update embedding for chunk {chunk_id}")
             return False
     
     async def search_semantic(
@@ -140,24 +140,24 @@ class EmbeddingService:
             if results:
                 return results
         except Exception as e:
-            logger.warning(f"pgvector search failed: {e}, falling back to text search")
+            logger.warning(f"pgvector search failed: {e}, falling back to text search", exc_info=True)
             # Rollback the failed transaction to allow subsequent queries
             try:
                 await self.db.rollback()
             except Exception as rollback_error:
-                logger.warning(f"Rollback failed during error recovery: {rollback_error}")
+                logger.warning(f"Rollback failed during error recovery: {rollback_error}", exc_info=True)
         
         # Fallback to text search
         try:
             return await self._text_search_fallback(tenant_id, query, limit)
         except Exception as e:
-            logger.warning(f"Semantic search failed: {e}, falling back to text search")
+            logger.warning(f"Semantic search failed: {e}, falling back to text search", exc_info=True)
             # Try one more rollback and retry
             try:
                 await self.db.rollback()
                 return await self._text_search_fallback(tenant_id, query, limit)
-            except Exception as final_error:
-                logger.error(f"All search methods failed: {final_error}", exc_info=True)
+            except Exception:
+                logger.exception("All search methods failed")
                 return []
     
     async def _pgvector_search(
@@ -225,7 +225,7 @@ class EmbeddingService:
         try:
             await self.db.rollback()
         except Exception as rollback_error:
-            logger.debug(f"Rollback during text search initialization: {rollback_error}")
+            logger.debug(f"Rollback during text search initialization: {rollback_error}", exc_info=True)
         
         try:
             stmt = (
@@ -242,7 +242,7 @@ class EmbeddingService:
             result = await self.db.execute(stmt)
             chunks = result.scalars().all()
         except Exception as e:
-            logger.warning(f"Text search fallback also failed: {e}")
+            logger.warning(f"Text search fallback also failed: {e}", exc_info=True)
             return []
         
         # Simple word matching
@@ -323,8 +323,8 @@ class EmbeddingService:
                     else:
                         failed += 1
                         
-            except Exception as e:
-                logger.error(f"Batch embedding failed: {e}")
+            except Exception:
+                logger.exception("Batch embedding failed")
                 failed += len(batch)
                 processed += len(batch)
         

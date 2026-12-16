@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Domain exceptions."""
 from __future__ import annotations
 
@@ -134,16 +133,16 @@ class InvalidCredentialsError(AuthenticationError):
 
 
 __all__ = [
-    "DomainError",
-    "EntityNotFoundError",
-    "EntityAlreadyExistsError",
-    "EntityValidationError",
-    "TenantNotFoundError",
-    "UserNotFoundError",
-    "TicketNotFoundError",
-    "KBChunkNotFoundError",
-    "InvalidStateTransitionError",
-    "TenantMismatchError",
     "AuthenticationError",
+    "DomainError",
+    "EntityAlreadyExistsError",
+    "EntityNotFoundError",
+    "EntityValidationError",
     "InvalidCredentialsError",
+    "InvalidStateTransitionError",
+    "KBChunkNotFoundError",
+    "TenantMismatchError",
+    "TenantNotFoundError",
+    "TicketNotFoundError",
+    "UserNotFoundError",
 ]

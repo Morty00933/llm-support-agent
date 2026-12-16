@@ -7,7 +7,7 @@
  * 3. Reduced initial bundle size
  */
 import React, { lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom';
 import { AuthProvider, useAuth } from './hooks/useAuth';
 import { LoadingOverlay, Spinner } from './components/common';
 
@@ -22,6 +22,12 @@ const Settings = lazy(() => import('./pages/Settings'));
 const Profile = lazy(() => import('./pages/Profile'));
 const Login = lazy(() => import('./pages/Login'));
 const NotFound = lazy(() => import('./pages/NotFound'));
+
+// Keep drafts and pending requests scoped to the current ticket.
+function TicketRoute() {
+  const { id } = useParams();
+  return <TicketDetail key={id} />;
+}
 
 // Layout
 import Layout from './components/layout/Layout';
@@ -96,7 +102,7 @@ const AppRoutes: React.FC = () => {
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="tickets" element={<Tickets />} />
           <Route path="tickets/new" element={<TicketNew />} />
-          <Route path="tickets/:id" element={<TicketDetail />} />
+          <Route path="tickets/:id" element={<TicketRoute />} />
           <Route path="kb" element={<KnowledgeBase />} />
           <Route path="playground" element={<Playground />} />
           <Route path="settings" element={<Settings />} />

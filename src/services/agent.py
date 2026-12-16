@@ -6,10 +6,10 @@ from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.services.ollama import get_ollama_client, OllamaError
-from src.services.embedding import EmbeddingService, SearchResult
+from src.agent.policies import NO_CONTEXT_NOTE, SYSTEM_PROMPT, should_escalate
 from src.domain import repos
-from src.agent.policies import should_escalate, SYSTEM_PROMPT, NO_CONTEXT_NOTE
+from src.services.embedding import EmbeddingService, SearchResult
+from src.services.ollama import OllamaError, get_ollama_client
 
 logger = logging.getLogger(__name__)
 
@@ -187,8 +187,8 @@ class AgentService:
                 await repos.update_ticket(self.db, ticket_id, status="escalated")
 
             await self.db.flush()  # Flush but don't commit - let the caller handle commit
-        except Exception as e:
-            logger.error(f"Failed to save response for ticket {ticket_id}: {e}")
+        except Exception:
+            logger.exception(f"Failed to save response for ticket {ticket_id}")
             raise
     
     async def _search_kb(
@@ -207,7 +207,7 @@ class AgentService:
                 min_score=0.3,
             )
         except Exception as e:
-            logger.warning(f"Semantic search failed: {e}")
+            logger.warning(f"Semantic search failed: {e}", exc_info=True)
             return []
     
     def _build_search_query(

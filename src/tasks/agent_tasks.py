@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Celery tasks for agent operations - FIXED VERSION.
 
 ИСПРАВЛЕНИЯ:
@@ -11,9 +10,9 @@ from typing import Any
 
 import structlog
 
+from src.core.celery_app import celery_app, run_async
 from src.core.config import settings
 from src.core.metrics import TASKS_TOTAL
-from src.core.celery_app import celery_app, run_async
 from src.services.integrations.dispatcher import dispatch_ticket_sync
 
 logger = structlog.get_logger(__name__)
@@ -184,8 +183,8 @@ def process_ticket(
 
 
 __all__ = [
-    "sync_ticket_task",
     "generate_response_task",
-    "reindex_kb_task",
     "process_ticket",
+    "reindex_kb_task",
+    "sync_ticket_task",
 ]

@@ -52,8 +52,8 @@ async def dispatch_ticket_sync(
             results["synced_systems"].append("jira")
             results["jira"] = jira_result
         except Exception as e:
-            logger.error(f"Jira sync failed: {e}")
-            results["errors"].append(f"Jira: {str(e)}")
+            logger.exception("Jira sync failed")
+            results["errors"].append(f"Jira: {e!s}")
     
     if zendesk_enabled:
         try:
@@ -63,8 +63,8 @@ async def dispatch_ticket_sync(
             results["synced_systems"].append("zendesk")
             results["zendesk"] = zendesk_result
         except Exception as e:
-            logger.error(f"Zendesk sync failed: {e}")
-            results["errors"].append(f"Zendesk: {str(e)}")
+            logger.exception("Zendesk sync failed")
+            results["errors"].append(f"Zendesk: {e!s}")
     
     async with get_session_context() as session:
         for system in results["synced_systems"]:

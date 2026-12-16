@@ -1,19 +1,19 @@
 """Knowledge Base router - with semantic search and role-based access control."""
 from __future__ import annotations
 
-import logging
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends, HTTPException, status, Query, UploadFile, File
+import structlog
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.domain.repos import KBChunkRepository
-from src.core.db import get_db
-from src.api.routers.auth import get_current_active_user, User
 from src.api.dependencies import require_admin, require_agent_or_admin
+from src.api.routers.auth import User, get_current_active_user
+from src.core.db import get_db
+from src.domain.repos import KBChunkRepository
 
-logger = logging.getLogger(__name__)
+logger = structlog.get_logger(__name__)
 
 
 router = APIRouter(tags=["knowledge-base"])
@@ -59,10 +59,11 @@ class SearchResult(BaseModel):
 
 @router.get("/chunks", response_model=list[ChunkResponse])
 async def list_chunks(
+    *,
     skip: int = Query(0, ge=0),
     limit: int = Query(100, ge=1, le=1000),
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_active_user),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
 ) -> list:
     """List KB chunks for current tenant."""
     kb_repo = KBChunkRepository(db)
@@ -77,8 +78,8 @@ async def list_chunks(
 @router.post("/chunks", response_model=dict, status_code=status.HTTP_201_CREATED)
 async def create_chunks(
     data: ChunkBulkCreate,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_agent_or_admin),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_agent_or_admin)],
 ) -> dict:
     """Bulk upsert KB chunks with automatic embedding generation.
 
@@ -106,7 +107,7 @@ async def create_chunks(
             result["embeddings"] = embed_result
             logger.info(f"Generated embeddings for {embed_result.get('success', 0)} chunks")
         except Exception as e:
-            logger.warning(f"Failed to generate embeddings: {e}")
+            logger.warning(f"Failed to generate embeddings: {e}", exc_info=True)
             result["embeddings"] = {"error": str(e)}
     
     return result
@@ -115,8 +116,8 @@ async def create_chunks(
 @router.delete("/sources/{source}", status_code=status.HTTP_200_OK)
 async def delete_source(
     source: str,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_admin),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_admin)],
 ) -> dict:
     """Delete all chunks from a source.
 
@@ -133,8 +134,8 @@ async def delete_source(
 @router.post("/search", response_model=list[SearchResult])
 async def search_kb(
     query: SearchQuery,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_active_user),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(get_current_active_user)],
 ) -> list[dict]:
     """Search KB using semantic similarity.
     
@@ -162,8 +163,8 @@ async def search_kb(
             }
             for r in results
         ]
-    except Exception as e:
-        logger.error(f"Search failed: {e}")
+    except Exception:
+        logger.exception("Search failed")
         # Fallback to simple listing
         kb_repo = KBChunkRepository(db)
         chunks = await kb_repo.list_by_tenant(
@@ -183,9 +184,10 @@ async def search_kb(
 
 @router.post("/reindex", response_model=dict)
 async def reindex_kb(
+    *,
     source: str | None = Query(None, description="Optional source filter"),
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_agent_or_admin),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_agent_or_admin)],
 ) -> dict:
     """Reindex embeddings for KB chunks.
 
@@ -208,7 +210,7 @@ async def reindex_kb(
             **result,
         }
     except Exception as e:
-        logger.error(f"Reindex failed: {e}")
+        logger.exception("Reindex failed")
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail=f"Reindex failed: {e}",
@@ -217,10 +219,11 @@ async def reindex_kb(
 
 @router.post("/upload", response_model=dict)
 async def upload_document(
-    file: UploadFile = File(...),
+    file: Annotated[UploadFile, File()],
+    *,
     source: str = Query(...),
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_admin),
+    db: Annotated[AsyncSession, Depends(get_db)],
+    current_user: Annotated[User, Depends(require_admin)],
 ) -> dict:
     """Upload a document to KB with advanced RAG parsing.
 
@@ -248,8 +251,8 @@ async def upload_document(
         )
 
     # Validate file with security checks
-    from src.services.file_validation import FileValidator, FileValidationError
     from src.services.document_parser import DocumentParser, RAGOptimizer
+    from src.services.file_validation import FileValidationError, FileValidator
 
     validator = FileValidator()
     try:
@@ -305,7 +308,7 @@ async def upload_document(
             detail=f"Required library not installed: {e}",
         )
     except Exception as e:
-        logger.error("document_parsing_failed", error=str(e))
+        logger.exception("document_parsing_failed")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to parse document: {e}",
@@ -334,7 +337,7 @@ async def upload_document(
             result["embeddings"] = embed_result
             logger.info(f"Generated embeddings for {embed_result.get('success', 0)} chunks")
         except Exception as e:
-            logger.warning(f"Failed to generate embeddings: {e}")
+            logger.warning(f"Failed to generate embeddings: {e}", exc_info=True)
             result["embeddings"] = {"error": str(e)}
 
     return {
