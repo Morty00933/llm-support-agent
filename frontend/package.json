@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:demo": "vite build --mode demo --base ./ --outDir dist-demo",
+    "test:review": "tsc --target es2020 --module esnext --outDir dist-review --skipLibCheck --strict src/utils/review.ts && node --test tests/review.test.mjs",
     "preview": "vite preview",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives",
     "storybook": "storybook dev -p 6006",

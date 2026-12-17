@@ -5,6 +5,7 @@ import pytest
 from src.agent.policies import build_system_prompt, should_escalate
 from src.services.agent import AgentResponse, AgentService
 from src.services.embedding import EmbeddingService, SearchResult
+from src.services.ollama import OllamaError
 
 
 @pytest.mark.unit
@@ -69,6 +70,21 @@ class TestAgentService:
         monkeypatch.setattr("src.services.agent.get_ollama_client", lambda: mock_ollama)
         return AgentService(mock_db)
     
+    async def test_preview_does_not_save_or_rate_service_errors(self, agent_service, monkeypatch):
+        ticket = MagicMock(title="Delivery", description="Where is my order?")
+        monkeypatch.setattr("src.services.agent.repos.get_ticket", AsyncMock(return_value=ticket))
+        monkeypatch.setattr("src.services.agent.repos.get_ticket_messages", AsyncMock(return_value=[]))
+        monkeypatch.setattr(agent_service, "_search_kb", AsyncMock(return_value=[]))
+        save = AsyncMock()
+        monkeypatch.setattr(agent_service, "_save_response", save)
+        agent_service.ollama.generate = AsyncMock(return_value="Please confirm the order ID")
+        draft = await agent_service.respond_to_ticket(1, 2, save_response=False)
+        assert draft.content == "Please confirm the order ID"
+        agent_service.ollama.generate.side_effect = OllamaError("offline")
+        with pytest.raises(OllamaError):
+            await agent_service.respond_to_ticket(1, 2, save_response=False)
+        save.assert_not_awaited()
+
     def test_format_context_empty(self, agent_service):
         result = agent_service._format_context([])
         assert result == ""

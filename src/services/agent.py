@@ -97,6 +97,9 @@ class AgentService:
             )
         except OllamaError as e:
             logger.error(f"Ollama generation failed: {e}")
+            if not save_response:
+                # The review endpoint maps this to HTTP 503. A failure is not a draft.
+                raise
             response_text = "Извините, не могу сгенерировать ответ. Попробуйте позже."
         
         needs_escalation, escalation_reason = should_escalate(

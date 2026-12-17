@@ -1,6 +1,8 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { api } from '../api/client';
+import { api, agentApi, AgentResponse } from '../api/client';
+import Suggestion from '../components/Suggestion';
+import { Review, initialReview } from '../utils/review';
 import { formatErrorForUser } from '../utils/errorHandler';
 
 interface Ticket {
@@ -20,14 +22,6 @@ interface Message {
   role: 'user' | 'assistant' | 'system';
   content: string;
   created_at: string;
-}
-
-interface AgentResponse {
-  content: string;
-  needs_escalation: boolean;
-  escalation_reason: string | null;
-  context_used: { id: number; source: string; score: number }[];
-  model: string;
 }
 
 const STATUS_OPTIONS = [
@@ -61,6 +55,7 @@ const TicketDetail: React.FC = () => {
   const [sending, setSending] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [lastAgentInfo, setLastAgentInfo] = useState<AgentResponse | null>(null);
+  const [review, setReview] = useState<Review | null>(null);
   
   // ADDED: Timer for showing elapsed time
   const [elapsedTime, setElapsedTime] = useState(0);
@@ -129,6 +124,8 @@ const TicketDetail: React.FC = () => {
       });
       
       setNewMessage('');
+      setReview(null);
+      setLastAgentInfo(null);
       
       // Refresh messages
       const messagesRes = await api.get<Message[]>(`/v1/tickets/${id}/messages`);
@@ -142,22 +139,18 @@ const TicketDetail: React.FC = () => {
     }
   };
 
-  const handleGenerateResponse = async () => {
+  const handleGenerateResponse = async (preview = false) => {
     if (!id || generating) return;
     
     try {
       setGenerating(true);
       setError(null);
       
-      // FIXED: Extended timeout for LLM requests (3 minutes)
-      const response = await api.post<AgentResponse>(`/v1/agent/respond/${id}`, {
-        save_response: true,
-        max_context: 5,
-      }, {
-        timeout: 180000, // 3 minutes
-      });
-      
-      setLastAgentInfo(response.data);
+      const response = await agentApi.respond(Number(id), {save_response: !preview, max_context: 5});
+      if (preview && !response.content?.trim()) throw new Error('Empty draft');
+      setLastAgentInfo(response);
+      setReview(preview ? initialReview(response.content) : null);
+      if (preview) return;
       
       // Refresh messages
       const messagesRes = await api.get<Message[]>(`/v1/tickets/${id}/messages`);
@@ -355,6 +348,8 @@ const TicketDetail: React.FC = () => {
       {/* Agent Info Panel (collapsed by default) */}
       {lastAgentInfo && (
         <div className="bg-blue-50 border-t border-blue-200 px-6 py-3">
+          {review && <Suggestion value={review} change={setReview} original={lastAgentInfo.content}
+            escalate={lastAgentInfo.needs_escalation} reason={lastAgentInfo.escalation_reason}/>}
           <details className="text-sm">
             <summary className="cursor-pointer text-blue-700 font-medium">
               AI Response Info
@@ -385,7 +380,7 @@ const TicketDetail: React.FC = () => {
       <div className="bg-white border-t px-6 py-4">
         {/* ADDED: Warning about slow AI responses */}
         <div className="mb-3 text-xs text-amber-600 bg-amber-50 px-3 py-2 rounded">
-          ⚠️ AI responses may take 15-60 seconds. Please be patient after clicking "AI Respond".
+          Preview AI draft to evaluate an answer privately. AI Respond generates a new answer and saves it to the conversation.
         </div>
         
         <form onSubmit={handleSendMessage} className="flex items-end gap-3">
@@ -417,11 +412,16 @@ const TicketDetail: React.FC = () => {
             
             <button
               type="button"
-              onClick={handleGenerateResponse}
+              onClick={()=>handleGenerateResponse(true)}
+              disabled={generating || sending}
+              className="border border-indigo-300 text-indigo-700 rounded-lg px-4 py-2 text-sm disabled:opacity-50"
+            >Preview AI draft</button>
+            <button type="button"
+              onClick={()=>handleGenerateResponse(false)}
               disabled={generating || sending}
               className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm"
             >
-              {generating ? `AI... ${formatTime(elapsedTime)}` : '🤖 AI Respond'}
+              {generating ? `AI... ${formatTime(elapsedTime)}` : 'AI Respond'}
             </button>
           </div>
         </form>
